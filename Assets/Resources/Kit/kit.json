@@ -1,0 +1,783 @@
+{
+ "units": "metres, +Z up, outside is -Y",
+ "shops": [
+  {
+   "name": "shop_00",
+   "kind": "cafe",
+   "tris": 8836,
+   "tris_L1": 292,
+   "sign": {
+    "rect": [
+     -2.8,
+     3.5,
+     2.8,
+     4.15
+    ],
+    "y": -0.1,
+    "board": "PaintBlack"
+   },
+   "blade": {
+    "x": 3.86,
+    "y": [
+     -0.95,
+     -0.22
+    ],
+    "z": [
+     2.95,
+     3.55
+    ],
+    "shape": "round",
+    "board": "PaintWhite"
+   }
+  },
+  {
+   "name": "shop_01",
+   "kind": "clothing",
+   "tris": 8280,
+   "tris_L1": 236,
+   "sign": {
+    "rect": [
+     -2.8,
+     3.5,
+     2.8,
+     4.15
+    ],
+    "y": -0.1,
+    "board": "PaintBlack"
+   },
+   "blade": {
+    "x": -3.86,
+    "y": [
+     -0.95,
+     -0.22
+    ],
+    "z": [
+     2.95,
+     3.6
+    ],
+    "shape": "rect",
+    "board": "PaintBlack"
+   }
+  },
+  {
+   "name": "shop_02",
+   "kind": "convenience",
+   "tris": 8944,
+   "tris_L1": 214,
+   "sign": {
+    "rect": [
+     -2.8,
+     3.5,
+     2.8,
+     4.15
+    ],
+    "y": -0.1,
+    "board": "LightPanel"
+   },
+   "blade": null
+  },
+  {
+   "name": "shop_03",
+   "kind": "casino",
+   "tris": 8905,
+   "tris_L1": 348,
+   "sign": {
+    "rect": [
+     -2.82,
+     4.0,
+     2.82,
+     4.24
+    ],
+    "y": -0.03,
+    "board": "PaintBlack"
+   },
+   "blade": null
+  },
+  {
+   "name": "shop_04",
+   "kind": "hotel lobby",
+   "tris": 8792,
+   "tris_L1": 226,
+   "sign": {
+    "rect": [
+     -2.8,
+     3.5,
+     2.8,
+     4.15
+    ],
+    "y": -0.1,
+    "board": "Bronze"
+   },
+   "blade": null
+  },
+  {
+   "name": "shop_05",
+   "kind": "restaurant",
+   "tris": 8538,
+   "tris_L1": 238,
+   "sign": {
+    "rect": [
+     -2.8,
+     3.5,
+     2.8,
+     4.15
+    ],
+    "y": -0.1,
+    "board": "WoodDark"
+   },
+   "blade": {
+    "x": 3.8,
+    "y": [
+     -0.9,
+     -0.22
+    ],
+    "z": [
+     3.0,
+     3.6
+    ],
+    "shape": "rect",
+    "board": "WoodDark"
+   }
+  },
+  {
+   "name": "shop_06",
+   "kind": "pharmacy",
+   "tris": 7036,
+   "tris_L1": 240,
+   "sign": {
+    "rect": [
+     -2.8,
+     3.5,
+     2.8,
+     4.15
+    ],
+    "y": -0.1,
+    "board": "PaintWhite"
+   },
+   "blade": null
+  },
+  {
+   "name": "shop_07",
+   "kind": "souvenir",
+   "tris": 8779,
+   "tris_L1": 220,
+   "sign": {
+    "rect": [
+     -2.8,
+     3.5,
+     2.8,
+     4.15
+    ],
+    "y": -0.1,
+    "board": "PaintRed"
+   },
+   "blade": {
+    "x": -3.86,
+    "y": [
+     -0.95,
+     -0.22
+    ],
+    "z": [
+     2.85,
+     3.45
+    ],
+    "shape": "rect",
+    "board": "PaintRed"
+   }
+  },
+  {
+   "name": "shop_08",
+   "kind": "jewellery",
+   "tris": 8147,
+   "tris_L1": 210,
+   "sign": {
+    "rect": [
+     -2.8,
+     3.5,
+     2.8,
+     4.15
+    ],
+    "y": -0.1,
+    "board": "PaintBlack"
+   },
+   "blade": null
+  },
+  {
+   "name": "shop_09",
+   "kind": "bank",
+   "tris": 6484,
+   "tris_L1": 274,
+   "sign": {
+    "rect": [
+     -2.81,
+     3.65,
+     2.81,
+     4.16
+    ],
+    "y": -0.02,
+    "board": "StoneLight"
+   },
+   "blade": null
+  },
+  {
+   "name": "shop_10",
+   "kind": "bar",
+   "tris": 8923,
+   "tris_L1": 290,
+   "sign": {
+    "rect": [
+     -2.8,
+     3.5,
+     2.8,
+     4.15
+    ],
+    "y": -0.1,
+    "board": "WoodDark"
+   },
+   "blade": {
+    "x": -3.83,
+    "y": [
+     -0.95,
+     -0.22
+    ],
+    "z": [
+     2.85,
+     3.55
+    ],
+    "shape": "round",
+    "board": "PaintBlack"
+   }
+  },
+  {
+   "name": "shop_11",
+   "kind": "office lobby",
+   "tris": 5776,
+   "tris_L1": 256,
+   "sign": {
+    "rect": [
+     -2.83,
+     3.75,
+     2.83,
+     4.18
+    ],
+    "y": -0.085,
+    "board": "AluDark"
+   },
+   "blade": null
+  }
+ ],
+ "windows": [
+  {
+   "name": "win_00",
+   "desc": "punched window, sill and lintel",
+   "open": [
+    [
+     1.1,
+     0.95,
+     2.9,
+     2.75
+    ]
+   ],
+   "fac": [
+    0,
+    3
+   ],
+   "tris": 396
+  },
+  {
+   "name": "win_01",
+   "desc": "paired sash windows",
+   "open": [
+    [
+     0.5,
+     0.95,
+     1.7,
+     2.75
+    ],
+    [
+     2.3,
+     0.95,
+     3.5,
+     2.75
+    ]
+   ],
+   "fac": [
+    2,
+    5,
+    17
+   ],
+   "tris": 682
+  },
+  {
+   "name": "win_02",
+   "desc": "French balcony with iron railing",
+   "open": [
+    [
+     0.35,
+     0.1,
+     1.85,
+     3.05
+    ],
+    [
+     2.15,
+     0.1,
+     3.65,
+     3.05
+    ]
+   ],
+   "fac": [
+    8,
+    19,
+    22,
+    23,
+    24,
+    26
+   ],
+   "tris": 1190
+  },
+  {
+   "name": "win_03",
+   "desc": "deep hotel balcony",
+   "open": [
+    [
+     0.35,
+     0.16,
+     3.65,
+     3.05
+    ]
+   ],
+   "fac": [
+    8,
+    19,
+    22,
+    23,
+    24,
+    26
+   ],
+   "tris": 916
+  },
+  {
+   "name": "win_04",
+   "desc": "curtain wall, 1.333 m pitch",
+   "open": [
+    [
+     0,
+     0,
+     4,
+     3.6
+    ]
+   ],
+   "fac": [
+    6,
+    7
+   ],
+   "tris": 378
+  },
+  {
+   "name": "win_05",
+   "desc": "ribbon window with fins",
+   "open": [
+    [
+     0,
+     1.0,
+     4,
+     2.6
+    ]
+   ],
+   "fac": [
+    1,
+    4
+   ],
+   "tris": 566
+  },
+  {
+   "name": "win_06",
+   "desc": "bay window",
+   "open": [
+    [
+     1.05,
+     0.9,
+     2.95,
+     2.8
+    ]
+   ],
+   "fac": [
+    0,
+    3
+   ],
+   "tris": 386
+  },
+  {
+   "name": "win_07",
+   "desc": "arched Italianate pair with columns",
+   "open": [
+    [
+     0.5,
+     0.95,
+     1.7,
+     2.75
+    ],
+    [
+     2.3,
+     0.95,
+     3.5,
+     2.75
+    ]
+   ],
+   "fac": [
+    17,
+    2,
+    5
+   ],
+   "tris": 1196
+  },
+  {
+   "name": "win_08",
+   "desc": "art-deco bay",
+   "open": [
+    [
+     0.88,
+     0.55,
+     3.12,
+     3.3
+    ]
+   ],
+   "fac": [
+    18,
+    16
+   ],
+   "tris": 690
+  },
+  {
+   "name": "win_09",
+   "desc": "window with AC unit on a bracket",
+   "open": [
+    [
+     1.1,
+     0.95,
+     2.9,
+     2.75
+    ]
+   ],
+   "fac": [
+    0,
+    3
+   ],
+   "tris": 1068
+  },
+  {
+   "name": "win_10",
+   "desc": "curtain wall, 1.6 m pitch, even bay",
+   "open": [
+    [
+     0,
+     0,
+     4,
+     3.6
+    ]
+   ],
+   "fac": [
+    9,
+    11,
+    15,
+    21,
+    25
+   ],
+   "tris": 364
+  },
+  {
+   "name": "win_11",
+   "desc": "curtain wall, 1.6 m pitch, odd bay",
+   "open": [
+    [
+     0,
+     0,
+     4,
+     3.6
+    ]
+   ],
+   "fac": [
+    9,
+    11,
+    15,
+    21,
+    25
+   ],
+   "tris": 364
+  },
+  {
+   "name": "win_12",
+   "desc": "curtain wall, 2.0 m pitch",
+   "open": [
+    [
+     0,
+     0,
+     4,
+     3.6
+    ]
+   ],
+   "fac": [
+    13
+   ],
+   "tris": 258
+  },
+  {
+   "name": "win_13",
+   "desc": "industrial strip window",
+   "open": [
+    [
+     0.6,
+     2.0,
+     3.4,
+     2.9
+    ]
+   ],
+   "fac": [
+    10
+   ],
+   "tris": 296
+  }
+ ],
+ "extras": [
+  {
+   "name": "ext_ac_large",
+   "tris": 2682,
+   "min": [
+    -2.2,
+    -1.13,
+    0.0
+   ],
+   "max": [
+    2.53,
+    1.35,
+    1.92
+   ]
+  },
+  {
+   "name": "ext_ac_small",
+   "tris": 1234,
+   "min": [
+    -0.55,
+    -0.69,
+    0.0
+   ],
+   "max": [
+    1.0,
+    0.48,
+    1.11
+   ]
+  },
+  {
+   "name": "ext_vent_stack",
+   "tris": 776,
+   "min": [
+    -0.6,
+    -0.31,
+    0.0
+   ],
+   "max": [
+    0.77,
+    0.25,
+    1.66
+   ]
+  },
+  {
+   "name": "ext_water_tank",
+   "tris": 2516,
+   "min": [
+    -1.52,
+    -2.04,
+    0.0
+   ],
+   "max": [
+    1.52,
+    1.67,
+    4.88
+   ]
+  },
+  {
+   "name": "ext_sat_dish",
+   "tris": 1091,
+   "min": [
+    -0.7,
+    -0.7,
+    0.0
+   ],
+   "max": [
+    0.7,
+    0.7,
+    1.79
+   ]
+  },
+  {
+   "name": "ext_roof_hut",
+   "tris": 899,
+   "min": [
+    -1.78,
+    -2.02,
+    0.0
+   ],
+   "max": [
+    1.72,
+    1.48,
+    3.55
+   ]
+  },
+  {
+   "name": "ext_parapet_4m",
+   "tris": 240,
+   "min": [
+    0.0,
+    -0.08,
+    0.0
+   ],
+   "max": [
+    4.0,
+    0.35,
+    0.17
+   ]
+  },
+  {
+   "name": "ext_cornice_4m",
+   "tris": 536,
+   "min": [
+    0.0,
+    -0.55,
+    0.0
+   ],
+   "max": [
+    4.0,
+    0.0,
+    0.75
+   ]
+  },
+  {
+   "name": "ext_downpipe",
+   "tris": 484,
+   "min": [
+    -0.09,
+    -0.16,
+    0.0
+   ],
+   "max": [
+    0.09,
+    0.0,
+    3.6
+   ]
+  },
+  {
+   "name": "ext_wallpack",
+   "tris": 166,
+   "min": [
+    -0.2,
+    -0.2,
+    0.0
+   ],
+   "max": [
+    0.2,
+    0.0,
+    0.45
+   ]
+  },
+  {
+   "name": "ext_fire_escape",
+   "tris": 1132,
+   "min": [
+    -1.9,
+    -1.12,
+    0.0
+   ],
+   "max": [
+    1.9,
+    0.0,
+    3.61
+   ]
+  },
+  {
+   "name": "ext_dumpster",
+   "tris": 694,
+   "min": [
+    -1.1,
+    -1.41,
+    0.0
+   ],
+   "max": [
+    1.1,
+    0.0,
+    1.46
+   ]
+  },
+  {
+   "name": "ext_elec_cabinet",
+   "tris": 737,
+   "min": [
+    -0.72,
+    -0.6,
+    0.0
+   ],
+   "max": [
+    0.72,
+    0.0,
+    2.4
+   ]
+  },
+  {
+   "name": "ext_mullion",
+   "tris": 60,
+   "min": [
+    -0.05,
+    -0.17,
+    0.0
+   ],
+   "max": [
+    0.05,
+    0.0,
+    3.6
+   ]
+  },
+  {
+   "name": "ext_transom_4m",
+   "tris": 40,
+   "min": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "max": [
+    4.0,
+    0.0,
+    3.6
+   ]
+  }
+ ],
+ "atlas": {
+  "images": [
+   "interiors_day.png",
+   "interiors_night.png"
+  ],
+  "cells": [
+   4,
+   4
+  ],
+  "cell_px": 256,
+  "far_plane": 0.5,
+  "row0": "top row of the image (v 0.75..1)",
+  "rows": [
+   "hotel rooms",
+   "offices",
+   "apartments",
+   "suite living, suite bedroom, corridor, lift lobby"
+  ]
+ },
+ "curtains": {
+  "image": "curtains.png",
+  "cells": [
+   "closed sheer",
+   "parted and tied back",
+   "half drawn",
+   "open, stacks at the sides"
+  ],
+  "cell_px": 256,
+  "alpha": "straight"
+ }
+}
