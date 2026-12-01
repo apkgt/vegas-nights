@@ -4,6 +4,8 @@
 
 ## Download
 
+> **To play, use the two links below.** Do not use **Code > Download ZIP** or the "Source code" files under Releases: those are only the code and have no `.exe` or app in them.
+
 ### [Download for Windows](https://github.com/apkgt/vegas-nights/releases/latest/download/VegasNights-Windows.zip) (328 MB)
 
 ### [Download for Mac](https://github.com/apkgt/vegas-nights/releases/latest/download/VegasNights-Mac.zip) (M1 or newer, 319 MB)
