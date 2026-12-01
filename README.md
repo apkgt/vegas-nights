@@ -2,6 +2,15 @@
 
 ![Vegas Nights](docs/banner.png)
 
+## Download
+
+### [Download for Windows](https://github.com/apkgt/vegas-nights/releases/latest/download/VegasNights-Windows.zip) (328 MB)
+
+### [Download for Mac](https://github.com/apkgt/vegas-nights/releases/latest/download/VegasNights-Mac.zip) (M1 or newer, 319 MB)
+
+Windows: unzip, open the folder, run `Vegas Nights.exe` (blue box: More info, Run anyway).  
+Mac: unzip, drag to Applications (if blocked: System Settings, Privacy & Security, Open Anyway).
+
 An open-world action and driving game set in a real map of central Las Vegas, made in Unity 6 (URP) with models built in Blender.
 Street and building data © OpenStreetMap contributors (ODbL). Ground and wall photo textures from Poly Haven (polyhaven.com, CC0). Body movement from the Carnegie Mellon University motion capture database (mocap.cs.cmu.edu; the database was created with funding from NSF EIA-0196217).
 
