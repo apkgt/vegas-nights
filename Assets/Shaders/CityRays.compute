@@ -1,0 +1,74 @@
+// Ray tracing through the whole city: every wall of every building as a segment in a grid, plus the cars as boxes and the ground.
+// Reflect: mirror rays for the screen. Occlude: how much sky each spot can see. Resolve: smooths that and folds it into the SSAO.
+#pragma kernel Reflect
+#pragma kernel Occlude
+#pragma kernel Resolve
+#pragma target 4.5
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+
+Texture2D<float> _Depth; Texture2D<float4> _Normals; Texture2D<float> _AoIn; Texture2D<float> _Ssao; SamplerState sampler_LinearClamp;
+RWTexture2D<float4> _Refl; RWTexture2D<float> _Ao; RWTexture2D<float> _AoOut;
+StructuredBuffer<uint2> _Cells; StructuredBuffer<uint> _Refs; StructuredBuffer<float4> _SegA, _SegB, _SegC, _Cars;
+float4 _Corner0, _CornerX, _CornerY, _Cam, _SunDir, _SunCol, _SkyCol, _Grid, _Out, _Full; int4 _Size; float _Night, _MaxH; int _CarCount, _Frame; float4 _Params;
+
+float4 _ZB; float LinEye(float d) { return 1.0 / (_ZB.z * d + _ZB.w); }
+float H1(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
+float3 WorldPos(float2 uv, float d, out float lin) { lin = LinEye(d); return _Cam.xyz + (_Corner0.xyz + uv.x * _CornerX.xyz + uv.y * _CornerY.xyz) * lin; }
+
+// nearest wall, car or the ground. kind: 0 nothing, 1 wall, 2 ground, 3 car
+int Trace(float3 o, float3 d, float tmax, int steps, bool cars, out float t, out int id, out float u, out float3 n)
+{
+    t = tmax; id = -1; u = 0; n = float3(0, 1, 0); int kind = 0; float2 dx = d.xz; if (abs(dx.x) < 1e-5) dx.x = 1e-5; if (abs(dx.y) < 1e-5) dx.y = 1e-5;
+    float2 p = (o.xz - _Grid.xy) / _Grid.z; int2 c = (int2)floor(p), st = int2(dx.x > 0 ? 1 : -1, dx.y > 0 ? 1 : -1); float2 inv = _Grid.z / abs(dx), tn = float2(dx.x > 0 ? c.x + 1 - p.x : p.x - c.x, dx.y > 0 ? c.y + 1 - p.y : p.y - c.y) * inv;
+    [loop] for (int i = 0; i < steps; i++)
+    {
+        if (c.x < 0 || c.y < 0 || c.x >= _Size.x || c.y >= _Size.y) break; uint2 cell = _Cells[c.y * _Size.x + c.x];
+        for (uint k = 0; k < cell.y; k++)
+        {
+            uint s = _Refs[cell.x + k]; float4 A = _SegA[s]; float2 e = A.zw - A.xy, w = A.xy - o.xz; float den = d.x * e.y - d.z * e.x; if (abs(den) < 1e-6) continue; float tt = (w.x * e.y - w.y * e.x) / den; if (tt < .02 || tt >= t) continue; float uu = (w.x * d.z - w.y * d.x) / den; if (uu < 0 || uu > 1) continue; float y = o.y + d.y * tt; float4 B = _SegB[s]; if (y < B.x || y > B.y) continue;
+            t = tt; id = (int)s; u = uu; kind = 1; float2 nn = normalize(float2(e.y, -e.x)); if (dot(nn, d.xz) > 0) nn = -nn; n = float3(nn.x, 0, nn.y);
+        }
+        float tc = min(tn.x, tn.y); if (kind == 1 && t <= tc) break; if (tc > tmax) break; if (d.y > 0 && o.y + d.y * tc > _MaxH) break; if (tn.x < tn.y) { tn.x += inv.x; c.x += st.x; } else { tn.y += inv.y; c.y += st.y; }
+    }
+    if (d.y < -1e-4) { float tg = -o.y / d.y; if (tg > .02 && tg < t) { t = tg; kind = 2; n = float3(0, 1, 0); } }
+    if (cars) for (int q = 0; q < _CarCount; q++)
+    {
+        float4 P = _Cars[q * 3], E = _Cars[q * 3 + 1]; float3 r = o - P.xyz; float b = dot(r, d), rr = dot(E.xyz, E.xyz); float cc = dot(r, r) - rr; if (b * b < cc || (b > 0 && cc > 0)) continue; float sn = sin(P.w), cs = cos(P.w); float3 lo = float3(cs * r.x - sn * r.z, r.y, sn * r.x + cs * r.z), ld = float3(cs * d.x - sn * d.z, d.y, sn * d.x + cs * d.z); float3 id3 = 1 / (abs(ld) < 1e-5 ? 1e-5 : ld), t0 = (-E.xyz - lo) * id3, t1 = (E.xyz - lo) * id3, mn = min(t0, t1), mx = max(t0, t1); float ta = max(mn.x, max(mn.y, mn.z)), tb = min(mx.x, min(mx.y, mx.z)); if (tb < max(ta, 0) || ta < .25 || ta >= t) continue; t = ta; id = q; kind = 3; float3 ln = ta == mn.x ? float3(-sign(ld.x), 0, 0) : ta == mn.y ? float3(0, -sign(ld.y), 0) : float3(0, 0, -sign(ld.z)); n = float3(cs * ln.x + sn * ln.z, ln.y, -sn * ln.x + cs * ln.z);
+    }
+    return kind;
+}
+float3 Sky(float3 d) { float k = saturate(d.y * 1.4 + .1); return _SkyCol.rgb * lerp(1.25, .62, k); }
+float3 Shade(int kind, int id, float u, float3 P, float3 n, float3 d, float foot)
+{
+    float nl = saturate(dot(n, _SunDir.xyz)), sh = 1; if (nl > 0 && _SunCol.w > 0) { float t; int i2; float u2; float3 n2; sh = Trace(P + n * .06, _SunDir.xyz, 260, 26, false, t, i2, u2, n2) == 0 ? 1 : 0; } float3 light = _SunCol.rgb * nl * sh + _SkyCol.rgb * (.55 + .45 * n.y);
+    if (kind == 2) { float g = H1(floor(P.xz * 2.1)) * .06; return (float3(.19, .175, .16) + g) * light; }
+    if (kind == 3) { float3 col = _Cars[id * 3 + 2].rgb; bool glass = P.y > _Cars[id * 3].y + _Cars[id * 3 + 1].y * .12 && n.y < .5; return glass ? .05 * light + Sky(reflect(d, n)) * .35 : col * light + Sky(reflect(d, n)) * .06; }
+    float4 A = _SegA[id], B = _SegB[id], C = _SegC[id]; float len = distance(A.xy, A.zw), bay = max(1.6, abs(B.z)), fl = max(2.6, B.w); float2 q = float2(u * len / bay, (P.y - B.x) / fl), c = floor(q), f = q - c; bool tower = C.w > .5; float win = tower ? smoothstep(.02, .05, f.x) * smoothstep(.02, .05, f.y) : smoothstep(.20, .25, f.x) * (1 - smoothstep(.75, .80, f.x)) * smoothstep(.28, .33, f.y) * (1 - smoothstep(.80, .85, f.y)); if (P.y < 4.2 && !tower) win = max(win, smoothstep(.06, .1, f.x) * .9); float far = smoothstep(.22, .75, foot / min(bay, fl)); win = lerp(win, tower ? .9 : .3, far);
+    float3 wall = C.rgb * light, pane = Sky(reflect(d, n)) * (tower ? .62 : .42) * (tower ? C.rgb * .6 + .55 : 1) + .02 * light; float h = H1(c + frac(A.xy * .017) * 97); float lit = lerp(step(tower ? .62 : .5, h), tower ? .38 : .5, far) * _Night; float3 lamp = lerp(float3(1, .72, .42), float3(.85, .92, 1), lerp(frac(h * 7.3), .35, far)) * (.5 + .8 * lerp(frac(h * 13.7), .5, far)) * .9; return lerp(wall, pane + lamp * lit, win);
+}
+// how far apart the rays of neighbouring pixels spread because the surface is curved or bumpy
+float Bend(int2 px, float3 N, float lin)
+{
+    float m = 0; for (int i = 0; i < 4; i++) { int2 o = i == 0 ? int2(2, 0) : i == 1 ? int2(-2, 0) : i == 2 ? int2(0, 2) : int2(0, -2); int2 q = clamp(px + o, 0, (int2)_Full.xy - 1); float l2 = LinEye(_Depth.Load(int3(q, 0))); if (abs(l2 - lin) > lin * .04 + .04) continue; m += length(normalize(_Normals.Load(int3(q, 0)).xyz) - N); } return m * .5;
+}
+[numthreads(8, 8, 1)]
+void Reflect(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)_Out.x || id.y >= (uint)_Out.y) return; float2 uv = (id.xy + .5) * _Out.zw; int2 px = (int2)(uv * _Full.xy); float dep = _Depth.Load(int3(px, 0)); if (dep <= 1e-7 || dep >= 1) { _Refl[id.xy] = 0; return; }
+    float lin; float3 P = WorldPos(uv, dep, lin); float3 N = normalize(_Normals.Load(int3(px, 0)).xyz); if (lin > 900) { _Refl[id.xy] = 0; return; } float3 V = normalize(P - _Cam.xyz), R = reflect(V, N); float t, u; int i2; float3 n; int k = Trace(P + N * (.05 + lin * .0016), R, 520, 60, true, t, i2, u, n);
+    if (k == 0) { _Refl[id.xy] = 0; return; } float3 Q = P + R * t; float3 col = Shade(k, i2, u, Q, n, R, (t + lin) * _Full.z * 1.6 + t * Bend(px, N, lin)); float fog = exp(-pow(t * _Params.x, 2)); col = lerp(Sky(R), col, fog); float a = saturate((520 - t) / 80); _Refl[id.xy] = float4(min(col, 12) * a, a);
+}
+[numthreads(8, 8, 1)]
+void Occlude(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)_Out.x || id.y >= (uint)_Out.y) return; float2 uv = (id.xy + .5) * _Out.zw; int2 px = (int2)(uv * _Full.xy); float dep = _Depth.Load(int3(px, 0)); if (dep <= 1e-7 || dep >= 1) { _Ao[id.xy] = 1; return; } float lin; float3 P = WorldPos(uv, dep, lin); float3 N = normalize(_Normals.Load(int3(px, 0)).xyz); if (lin > 420) { _Ao[id.xy] = 1; return; }
+    float3 T = normalize(abs(N.y) < .9 ? cross(N, float3(0, 1, 0)) : cross(N, float3(1, 0, 0))), B = cross(N, T); float2 jit = float2(H1(id.xy & 3), H1((id.xy & 3) + 17)); float vis = 0; const int S = 6; for (int s = 0; s < S; s++) { float r1 = frac((s + jit.x) / S), r2 = frac(s * .618034 + jit.y); float rr = sqrt(r1 * .92 + .02), ph = 6.2831853 * r2; float3 d = normalize(T * rr * cos(ph) + B * rr * sin(ph) + N * sqrt(max(0, 1 - rr * rr))); if (d.y < 0) { vis += .75; continue; } float t, u; int i2; float3 n; int k = Trace(P + N * (.08 + lin * .002), d, 60, 12, true, t, i2, u, n); vis += k == 0 ? 1 : saturate(t / 60) * .8; }
+    _Ao[id.xy] = lerp(.34, 1, vis / S);
+}
+[numthreads(8, 8, 1)]
+void Resolve(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)_Full.x || id.y >= (uint)_Full.y) return; float ss = _Params.y > .5 ? _Ssao.Load(int3(id.xy, 0)) : 1; float d0 = LinEye(_Depth.Load(int3(id.xy, 0))); float2 q = (id.xy + .5) * _Out.xy / _Full.xy - .5; int2 b = (int2)floor(q); float sum = 0, ws = 0; float2 ratio = _Full.xy / _Out.xy; float3 n0 = _Normals.Load(int3(id.xy, 0)).xyz;
+    for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) { int2 c = clamp(b + int2(x, y), 0, (int2)_Out.xy - 1); int2 fp = (int2)((c + .5) * ratio); float dd = LinEye(_Depth.Load(int3(fp, 0))); float3 nn = _Normals.Load(int3(fp, 0)).xyz; float2 off = c - q; float w = exp(-dot(off, off) * .28) * exp(-abs(dd - d0) / (d0 * .02 + .05)) * (.02 + saturate(dot(n0, nn) * 1.6 - .6)); sum += _AoIn.Load(int3(c, 0)) * w; ws += w; }
+    float a = ws > 1e-4 ? sum / ws : 1; _AoOut[id.xy] = ss * lerp(1, a, _Params.z);
+}
