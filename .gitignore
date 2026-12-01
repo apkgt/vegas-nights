@@ -1,0 +1,10 @@
+Library/
+Temp/
+Logs/
+Builds/
+obj/
+UserSettings/
+IslandTex/
+.DS_Store
+*.csproj
+*.sln
