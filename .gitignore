@@ -8,3 +8,4 @@ IslandTex/
 .DS_Store
 *.csproj
 *.sln
+owner.key

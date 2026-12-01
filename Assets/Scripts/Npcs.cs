@@ -143,7 +143,7 @@ public static class Npcs
     static void FindTarget()
     {
         target = null; var pl = G.player; if (pl.InCar || pl.IsDown || G.busy || G.menu || Talk.Active || G.hud.Talking || pl.Swimming || pl.Speed > 4.5f) return; var pp = G.PlayerPos; var cf = Flat(G.cam.transform.forward).normalized; float best = 1e9f;
-        foreach (var p in Ped.all) { if (!p || !p.Civilian || p.Dead || p.Down || p.st == Ped.State.Ride || p.st == Ped.State.Cross || p.st == Ped.State.Panic || p.st == Ped.State.Cower || p.mind != null && (p.mind.job == Job.Fight || p.mind.job == Job.Flee || p.mind.job == Job.Scene && !p.mind.asleep)) continue; var v = Flat(p.transform.position - pp); float d = v.magnitude; if (d > (p.mind != null && p.mind.Facing ? 9.5f : 2.5f) || Mathf.Abs(p.transform.position.y - pp.y) > 1.4f) continue; float a = d < .5f ? 0 : Vector3.Angle(cf, v); if (a > 48) continue; float s = d + a * .035f; if (s < best) { best = s; target = p; } }
+        foreach (var p in Ped.all) { if (!p || !p.Civilian || p.Dead || p.Down || p.st == Ped.State.Ride || p.st == Ped.State.Cross || p.st == Ped.State.Panic || p.st == Ped.State.Cower || p.mind != null && (p.mind.job == Job.Fight || p.mind.job == Job.Flee || p.mind.job == Job.Scene && !p.mind.asleep && !Jobs.IsBoss(p))) continue; var v = Flat(p.transform.position - pp); float d = v.magnitude; if (d > (p.mind != null && p.mind.Facing ? 9.5f : 2.5f) || Mathf.Abs(p.transform.position.y - pp.y) > 1.4f) continue; float a = d < .5f ? 0 : Vector3.Angle(cf, v); if (a > 48) continue; float s = d + a * .035f; if (s < best) { best = s; target = p; } }
     }
     public static string TargetLabel()
     {

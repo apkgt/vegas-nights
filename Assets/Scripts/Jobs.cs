@@ -108,6 +108,7 @@ public static partial class Jobs
 
     // ------------------------------------------------------------------ talking to the boss (Y); true: that was the boss
     public static Job talkTo;
+    public static bool IsBoss(Ped p) { if (!p) return false; foreach (var x in all) if (x.person != null && x.person.ped == p) return true; return false; }
     public static bool Greet(Ped p)
     {
         if (shift != null && (shift.Boss(p) || shift.Own(p))) return true; Job j = null; foreach (var x in all) if (x.person != null && x.person.ped == p && p) j = x; if (j == null) return false; if (Talk.Active || G.player.InCar || G.player.IsDown || G.busy || G.menu) return true; Desk(j, null); return true;
@@ -224,7 +225,7 @@ public static partial class Jobs
     }
     public static void Notice(Job j)
     {
-        bool boss = j.person != null && j.person.Alive; var o = new List<(string, Action)>(); if (!j.m.hired) o.Add(("Apply", () => { Apply(j, out var s); G.hud.Talk(j.employer, s, L(("Fine.", null), ("Remind me where that is.", () => Guide(j)))); })); else o.Add((j.m.slot < 0 ? $"Sign up for {Clock(NextSlot(j, Now + 1.5f))}" : $"My shift: {Clock(j.m.slot)}", () => { if (j.m.slot < 0) SignUp(j, NextSlot(j, Now + 1.5f)); })); if (boss) o.Add(("Ask for the boss", () => { if (j.person.Alive) Desk(j, null); })); o.Add(("Leave", null)); G.hud.Talk((j.m.hired ? "WORK: " : "HELP WANTED: ") + j.title, $"{j.employer}. {j.text} ${j.Hourly} an hour plus tips, {j.hours}. {(string.IsNullOrEmpty(j.needs) ? "" : "Needed: " + j.needs + ".")}", o);
+        bool boss = j.person != null && j.person.Alive; var o = new List<(string, Action)>(); if (!j.m.hired) o.Add(("Apply", () => { Apply(j, out var s); G.hud.Talk(j.employer, s, L(("Fine.", null), ("Remind me where that is.", () => Guide(j)))); })); else o.Add((j.m.slot < 0 ? $"Sign up for {Clock(NextSlot(j, Now + 1.5f))}" : $"My shift: {Clock(j.m.slot)}", () => { if (j.m.slot < 0) SignUp(j, NextSlot(j, Now + 1.5f)); })); if (boss) o.Add(("Ask for the boss", () => { if (!j.person.Alive) return; var d = j.person.ped.transform.position - G.PlayerPos; d.y = 0; if (d.magnitude < 3.2f) Desk(j, null); else G.hud.Toast($"{j.boss.ToUpper()} IS INSIDE: WALK UP AND PRESS Y", COL); })); o.Add(("Leave", null)); G.hud.Talk((j.m.hired ? "WORK: " : "HELP WANTED: ") + j.title, $"{j.employer}. {j.text} ${j.Hourly} an hour plus tips, {j.hours}. {(string.IsNullOrEmpty(j.needs) ? "" : "Needed: " + j.needs + ".")}", o);
     }
     static void Bump(Car c, Collision k) { if (shift != null && G && G.player) try { shift.Bumped(c, k); } catch (Exception x) { Debug.LogException(x); } }
     static void OnBus(string e, object a)
