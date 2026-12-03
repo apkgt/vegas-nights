@@ -79,19 +79,36 @@ public class PartsPage : YardBase
     readonly Appyard.App a; public PartsPage(Appyard.App x) { a = x; }
     public override void Draw() { Top1("Add a part"); float y = 4; foreach (var (k, n) in Studio.BLOCKS) { string key = k; if (a.kind == "site" && key.StartsWith("tool")) continue; Box(12, y, W - 24, 46, Appyard.CARDY, 14); Txt(n, 26, y + 13, 220, 16, INK, true); Item("p" + k, 12, y, W - 24, 46, 14, () => { if (a.blocks.Count >= 12) { Say("Twelve parts is the most.", false); return; } a.blocks.Add(Studio.Start(key)); Phone.Pop(); }); y += 52; } contentH = y; }
 }
-// typing on the phone with big keys (nothing you press moves you in the world)
+// typing with the real keyboard, like on a computer: while it is on, the game does not see the keys (no walking, no map, no fast time)
+public static class PhoneType
+{
+    static Game G => Game.I; public static readonly NetText box = new NetText(); public static bool On => box.on; public static bool Busy => box.on || freeF >= 0; static Action<string> done; static Action quit; static bool was; static int startF, freeF = -1;
+    public static void Begin(string s, int max, Action<string> d, Action cancel = null) { if (On) box.End(); box.max = max; box.allow = c => c != '|' && c != ';'; box.Begin(s); done = d; quit = cancel; if (freeF < 0) was = G.menu; freeF = -1; G.menu = true; startF = Time.frameCount; PhoneUI.Dirty(); }
+    public static void Stop() { if (!On) return; box.End(); freeF = Time.frameCount + 1; PhoneUI.Dirty(); }
+    public static void Tick()
+    {
+        if (freeF >= 0 && Time.frameCount >= freeF) { freeF = -1; G.menu = was; } if (!On) return; if (!Phone.IsOpen) { Stop(); return; } box.Tick(); var k = UnityEngine.InputSystem.Keyboard.current; if (k != null && Time.frameCount > startF + 1)
+        { if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) { var t = box.text; Stop(); done?.Invoke(t); } else if (k.escapeKey.wasPressedThisFrame) { Stop(); quit?.Invoke(); } }
+        if (Time.frameCount % 15 == 0 || k != null && k.anyKey.wasPressedThisFrame) PhoneUI.Dirty();
+    }
+    // the box on the page: what is typed, a blinking line, and how to finish
+    public static float Field(string key, string empty, float y, int size, Action begin)
+    {
+        bool on = On; string t = on ? box.text : null; float h = Mathf.Max(60, Tall((t ?? "") + "|", size, W - 48) + 26); Box(12, y, W - 24, h, on ? Appyard.CARDY2 : Appyard.CARDY, 14); if (on) Box(12, y + h - 3, W - 24, 3, Appyard.ACC, 2);
+        Para(on ? t + ((int)(Time.unscaledTime * 2) % 2 == 0 ? "|" : " ") : empty, 22, y + 12, W - 44, size, on || empty.Length > 0 && !empty.StartsWith("Click") ? INK : FAINT); Item(key, 12, y, W - 24, h, 14, begin);
+        Mid(on ? "Type on your keyboard.  Enter: done.  Esc: stop." : "Click here to type.", 12, y + h + 6, W - 24, 12, on ? Appyard.ACC : DIM); return h + 26;
+    }
+}
+public class PhoneTypeHost : MonoBehaviour { void Update() => PhoneType.Tick(); }
+// a name or a text: typed, then Enter
 public class TypePage : YardBase
 {
-    readonly string label; string typed; readonly int max; readonly Action<string> done; bool caps = true; const string ROWS = "1234567890|QWERTYUIOP|ASDFGHJKL|ZXCVBNM,.?!";
+    readonly string label; string typed; readonly int max; readonly Action<string> done; bool began;
     public TypePage(string l, string start, int m, Action<string> d) { label = l; typed = start ?? ""; max = m; done = d; }
-    public override void Draw()
-    {
-        Top1(label); float y = 2; Box(12, y, W - 24, 74, Appyard.CARDY2, 14); Para(typed + "_", 22, y + 10, W - 44, 16, INK); y += 82; var rows = ROWS.Split('|'); float w = (W - 24 - 9 * 4) / 10f;
-        for (int r = 0; r < rows.Length; r++) { float off = (10 - rows[r].Length) * (w + 4) / 2; for (int c = 0; c < rows[r].Length; c++) { char ch = rows[r][c]; Button("k" + r + c, caps || !char.IsLetter(ch) ? ch.ToString() : char.ToLower(ch).ToString(), 12 + off + c * (w + 4), y, w, 42, Appyard.CARDY2, () => { if (typed.Length < max) typed += caps || !char.IsLetter(ch) ? ch : char.ToLower(ch); if (caps && char.IsLetter(ch)) caps = false; Phone.Tap(); Dirty(); }, null, INK); } y += 47; }
-        float b = (W - 24 - 16) / 3f; Button("caps", caps ? "ABC" : "abc", 12, y, b, 42, Appyard.CARDY, () => { caps = !caps; Phone.Tap(); Dirty(); }, null, INK); Button("sp", "Space", 20 + b, y, b, 42, Appyard.CARDY2, () => { if (typed.Length < max) typed += " "; Phone.Tap(); Dirty(); }, null, INK); Button("del", "Delete", 28 + b * 2, y, b, 42, Appyard.CARDY, () => { if (typed.Length > 0) typed = typed.Substring(0, typed.Length - 1); Phone.Tap(); Dirty(); }, null, INK); y += 50;
-        Button("ok", "Done", 12, y, W - 24, 50, Appyard.ACC, () => { done?.Invoke(typed); Phone.Pop(); }, null, INK2); contentH = y + 60;
-    }
-    public string Text => typed;
+    void Begin() => PhoneType.Begin(typed, max, s => { typed = s; done?.Invoke(s); Phone.Pop(); }, () => Phone.Pop());
+    public override void Leave() { PhoneType.Stop(); }
+    public override void Draw() { if (!began) { began = true; Begin(); } Top1(label); float y = 6; y += PhoneType.Field("field", typed.Length > 0 ? typed : "Click here to type.", y, 18, Begin); Button("ok", "Done", 12, y + 6, W - 24, 50, Appyard.ACC, () => { string s = PhoneType.On ? PhoneType.box.text : typed; PhoneType.Stop(); done?.Invoke(s); Phone.Pop(); }, null, INK2); contentH = y + 70; }
+    public string Text => PhoneType.On ? PhoneType.box.text : typed;
 }
 // what you made, working: every block does its job
 public class OwnPage : YardBase

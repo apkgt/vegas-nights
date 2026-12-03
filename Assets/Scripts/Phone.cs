@@ -12,7 +12,7 @@ public static class Phone
     public static bool silent, charging; public static int ring, wall; public static float battery = 87;
     static readonly List<PhonePage> stack = new List<PhonePage>(); static Gun stow; static float k, usedT, talkT, repT, wheelT, tipT; static Key rep; static AudioSource src, loop; static GameObject rig; static object lastNote;
     static Game G => Game.I; public static bool Ready => rig && PhoneUI.canvas; public static int Ticks { get; private set; } public static PhonePage Page => stack.Count > 0 ? stack[stack.Count - 1] : null; public static int Depth => stack.Count;
-    public static bool CanUse { get { var p = G ? G.player : null; return p && G.started && !G.busy && !G.menu && !G.paused && !G.mapOpen && !p.IsDown && !p.Aiming && !p.Swimming && (PhoneCam.On || Gfx.testing || !G.rig.overrideOn); } }      // the last one: no story scene is playing
+    public static bool CanUse { get { var p = G ? G.player : null; return p && G.started && !G.busy && (!G.menu || PhoneType.Busy) && !G.paused && !G.mapOpen && !p.IsDown && !p.Aiming && !p.Swimming && (PhoneCam.On || Gfx.testing || !G.rig.overrideOn); } }      // the last one: no story scene is playing
     // the home screen, in this order: one line an app (its picture is in PhoneArt.Apps, what it opens in Launch)
     public static readonly (string id, string name)[] APPS =
     {
@@ -108,7 +108,7 @@ public static class Phone
     // ------------------------------------------------------------------ input
     static readonly Key[] NAV = { Key.UpArrow, Key.DownArrow, Key.LeftArrow, Key.RightArrow, Key.PageUp, Key.PageDown };
     static void Input(float dt)
-    {
+    { if (PhoneType.On) return;
         var kb = Keyboard.current; bool talk = G.hud.Talking; if (talk) talkT = .25f; else if (talkT > 0) talkT -= dt; if (talk || talkT > 0 || G.menu || G.paused || !G.started || OddWheel.Open) return;
         if (kb != null)
         {

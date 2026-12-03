@@ -8,7 +8,7 @@ public static class Modules
     // a new game (or a loaded one): after Bus, Contacts and the rest were cleared, before the save is read
     public static void Init()
     {
-        Goods.Init(); Homes.Init(); Phone.Init(); Npcs.Init(); Friends.ringer = Phone.Incoming; Phone.Locate = Npcs.Locate; Phone.onText += Friends.OnText; Services.Init(); Robbery.Init(); Voice.Init(); Life.Mark = Homes.Mark; Crime.Init(); Jobs.Init(); TrafficLaw.Init(); Appyard.Init(); Underworld.jobs.Clear(); if (Game.I && !Game.I.GetComponent<UnderworldHost>()) Game.I.gameObject.AddComponent<UnderworldHost>();
+        Goods.Init(); Homes.Init(); Phone.Init(); Npcs.Init(); Friends.ringer = Phone.Incoming; Phone.Locate = Npcs.Locate; Phone.onText += Friends.OnText; Services.Init(); Robbery.Init(); Voice.Init(); Life.Mark = Homes.Mark; Crime.Init(); Jobs.Init(); TrafficLaw.Init(); Appyard.Init(); Underworld.jobs.Clear(); if (Game.I && !Game.I.GetComponent<UnderworldHost>()) Game.I.gameObject.AddComponent<UnderworldHost>(); if (Game.I && !Game.I.GetComponent<PhoneTypeHost>()) Game.I.gameObject.AddComponent<PhoneTypeHost>();
     }
     public static void Tick(float dt) { Phone.Tick(dt); Npcs.Tick(dt); Services.Tick(dt); Robbery.Tick(dt); Voice.Tick(dt); Homes.Tick(dt); Jobs.Tick(dt); Crime.Tick(dt); TrafficLaw.Tick(dt); Appyard.Tick(dt); Underworld.Tick(dt); }
     // somebody from the story calls: the phone rings, and if you do not pick up the line comes as a text message
