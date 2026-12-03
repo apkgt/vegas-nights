@@ -10,7 +10,7 @@ using Random = UnityEngine.Random;
 public static class Crime
 {
     public const int MAXMEN = 14, MAXCARS = 4; public static readonly string[] NAMES = { "OFF", "NORMAL", "WILD" };
-    static Game G => Game.I; static int level = -1; public static int Level { get { if (level < 0) level = Gfx.testing ? 1 : PlayerPrefs.GetInt("vegas.crime", 1); return level; } set { level = (value % 3 + 3) % 3; if (!Gfx.testing) PlayerPrefs.SetInt("vegas.crime", level); if (level == 0) Clear(); } }
+    static Game G => Game.I; static int level = -1; public static int Picked; public static int Level { get { if (level < 0) level = Gfx.testing ? 1 : PlayerPrefs.GetInt("vegas.crime", 1); return level; } set { level = (value % 3 + 3) % 3; if (!Gfx.testing) PlayerPrefs.SetInt("vegas.crime", level); if (level == 0) Clear(); } }
     public static readonly List<CrimeScene> scenes = new List<CrimeScene>(); public static bool Auto = true, told; public static int total, solved, stopped; static float smallT, bigT, bankT, quietT, photoT, dealT; static Action<string, object> ear; static readonly List<(float at, Action act)> later = new List<(float, Action)>(); static string lastKind = "";
     public static float D2(Vector3 a, Vector3 b) => CrimeScene.D2(a, b);
 

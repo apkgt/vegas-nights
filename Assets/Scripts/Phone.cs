@@ -19,6 +19,8 @@ public static class Phone
         ("phone", "Phone"),
         ("messages", "Messages"),
         ("camera", "Camera"),
+        ("appyard", "Appyard"),
+        ("hit", "Contracts"),
         ("gallery", "Gallery"),
         ("yowl", "Yowl"),
         ("map", "Map"),
@@ -84,6 +86,8 @@ public static class Phone
             case "arms": Push(new ArmsPage()); break;
             case "tides": Push(new TidesPage()); break;
             case "neap": Push(new MarketPage()); break;
+            case "appyard": Push(new AppyardPage()); break;
+            case "hit": Push(new HitPage()); break;
         }
     }
     public static bool Call(string contactId) { var c = Contacts.Get(contactId); if (c == null || PhoneCall.Busy || !Open()) return false; PhoneCall.Start(c); return true; }

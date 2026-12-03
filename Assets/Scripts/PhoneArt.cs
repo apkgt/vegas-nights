@@ -142,7 +142,11 @@ public static partial class PhoneArt
     }
     static Texture2D Tex(int w, int h, Color32[] px, bool mips) { var t = new Texture2D(w, h, TextureFormat.RGBA32, mips, false) { wrapMode = TextureWrapMode.Clamp, filterMode = mips ? FilterMode.Trilinear : FilterMode.Bilinear }; t.SetPixels32(px); t.Apply(mips, true); return t; }
     public static Sprite G(string n) => sprites.TryGetValue(n, out var s) ? s : White;
-    public static Sprite App(string n) => G("app." + n);
+    public static Sprite App(string n) { if (n == "appyard" && !sprites.ContainsKey("app.appyard")) sprites["app.appyard"] = Yard(); if (n == "hit" && !sprites.ContainsKey("app.hit")) sprites["app.hit"] = Scope(); return G("app." + n); }
+    // the Appyard badge: four little tiles on a blue chip, one of them lit
+    // Contracts: a red ring with cross hairs on black
+    static Sprite Scope() { const int N = 128; var t = new Texture2D(N, N, TextureFormat.RGBA32, true); var p = new Color32[N * N]; for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float dx = x - 63.5f, dy = y - 63.5f, r = Mathf.Sqrt(dx * dx + dy * dy); Color c = new Color(.09f, .05f, .07f); if (r > 30 && r < 38 || r < 5 || (Mathf.Abs(dx) < 3 || Mathf.Abs(dy) < 3) && r > 12 && r < 52) c = new Color(1, .3f, .37f); c.a = Mathf.Clamp01(63 - r); p[y * N + x] = c; } t.SetPixels32(p); t.Apply(true); return Sprite.Create(t, new Rect(0, 0, N, N), new Vector2(.5f, .5f), 100); }
+    static Sprite Yard() { const int N = 128; var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { filterMode = FilterMode.Bilinear }; var p = new Color32[N * N]; for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float dx = x - 63.5f, dy = y - 63.5f, r = Mathf.Sqrt(dx * dx + dy * dy), al = Mathf.Clamp01(63 - r); Color c = r > 55 ? ((int)((Mathf.Atan2(dy, dx) + 6.4f) * 4) % 2 == 0 ? Color.white : new Color(.30f, .34f, .85f)) : Color.Lerp(new Color(.36f, .42f, 1), new Color(.55f, .32f, .95f), y / 128f); for (int k = 0; k < 4; k++) { float cx = k % 2 == 0 ? 46 : 82, cy = k < 2 ? 46 : 82; if (Mathf.Abs(x - cx) < 14 && Mathf.Abs(y - cy) < 14) c = k == 3 ? new Color(1, .82f, .3f) : new Color(1, 1, 1); } c.a = al; p[y * N + x] = c; } t.SetPixels32(p); t.Apply(true); return Sprite.Create(t, new Rect(0, 0, N, N), new Vector2(.5f, .5f), 100); }
     // outline of a rounded box with a line of constant width, one sprite per radius
     static readonly Dictionary<int, Sprite> rings = new Dictionary<int, Sprite>();
     public static Sprite Ring(int r, float line = 2.6f)

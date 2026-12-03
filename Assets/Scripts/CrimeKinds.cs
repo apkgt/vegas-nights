@@ -39,7 +39,12 @@ public class CarTheft : StreetCrime
     }
     protected override IEnumerator Script()
     {
-        var a = gang[0]; var b = gang.Count > 1 ? gang[1] : null; var door = Ped.DoorAt(car, 0); if (b) b.Go(Ped.DoorAt(car, 1) + car.transform.right * .8f, 1.5f, .6f); yield return Walk(a, door, 1.5f, .55f, 60); if (!car || car.playerDriven || !a || !a.Able || D2(a.Pos, door) > 2) yield break; a.Say(CrimeLines.SNEAK, .5f); if (b) b.Stand(b.Pos + car.transform.right * 8); yield return LookRound(a, 3); if (car.playerDriven) yield break;
+        var a = gang[0]; var b = gang.Count > 1 ? gang[1] : null; var door = Ped.DoorAt(car, 0); if (b) b.Go(Ped.DoorAt(car, 1) + car.transform.right * .8f, 1.5f, .6f); for (int k = 0; k < 3 && car && a && a.Able && D2(a.Pos, door) > 2; k++)
+        {
+            // stuck behind a wall or a fence: a few more tries, and where nobody looks (or the last time) he simply is at the door
+            yield return Walk(a, door, 1.5f, .55f, 22); if (car && a && a.Able && D2(a.Pos, door) > 2 && (k == 2 || !G.Looks(a.Pos) && !G.Looks(door))) { a.transform.position = door + (door - car.transform.position).normalized * .5f; Crime.Picked++; }
+        }
+        if (!car || car.playerDriven || !a || !a.Able || D2(a.Pos, door) > 2) yield break; a.Say(CrimeLines.SNEAK, .5f); if (b) b.Stand(b.Pos + car.transform.right * 8); yield return LookRound(a, 3); if (car.playerDriven) yield break;
         a.Stand(car.transform.position); yield return Wait(.4f); if (!a || !a.Able) yield break; a.body.Act("Hook", 1.1f, .06f, .1f); yield return Wait(.2f); Window(car, -1); CrimeAlarm.On(car, 14); Hot(14); if (yours) { Notify.Push("Easygone", "The alarm of your car went off.", new Color(1, .6f, .4f)); Gps.Set(car.transform.position); } yield return Wait(.6f); if (car.playerDriven || !a.Able) yield break; a.Sit(car, 0); if (b && b.Able) { yield return Walk(b, Ped.DoorAt(car, 1), 2.6f, .7f, 8); if (b && b.Able && car && !car.playerDriven) b.Sit(car, 1); } yield return Until(() => !a || !a.Busy, 5); a.Say(CrimeLines.THIEF, .8f); yield return Wait(Random.Range(3f, 5.5f)); if (!a || !a.Riding || car.playerDriven) yield break;
         if (yours) { car.handbrake = false; Crime.Later(1, () => G.hud.Toast("YOUR CAR IS BEING STOLEN", new Color(1, .4f, .35f))); } taken = 1; Escape();
     }
