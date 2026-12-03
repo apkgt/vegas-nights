@@ -9,44 +9,55 @@ public static class Underworld
 {
     static Game G => Game.I; public static readonly Color RED2 = Hex("ff4d5e"), DARKR = Hex("140b0e"), CARD3 = Hex("24141a"), CARD4 = Hex("341c24"); public const string HIT = "HITCONTRACT:";
     // ------------------------------------------------------------------ contracts
-    public class Job { public string who; public Ped target, killer; public Person person; public int price; public float t, limit = 180; public bool done, far, online; }
-    public static readonly List<Job> jobs = new List<Job>(); public static int Done, Failed;
+    public class Job { public string who; public Ped target; public readonly List<Ped> killers = new List<Ped>(); public int count = 1, sent; public Person person; public int price, paid; public float t, limit = 180; public bool done, far, online; }
+    public static readonly List<Job> jobs = new List<Job>(); public static int Done, Failed; public const int WAVE = 30; // most out at once; the rest follow as these fall
+    static long incoming; static readonly List<Ped> goons = new List<Ped>(); static string payer; public static long Incoming => incoming;
     public static int Price(Ped p) => p ? p.cop ? 2500 : 800 : 0; public static int Price(Person q) => 1200 + Mathf.Max(0, q.relation) * 15 + (q.friend ? 600 : 0); public const int PLAYER = 3000;
     public static Ped Visible() { Ped best = null; float bd = 70; var cam = G.cam.transform; foreach (var p in Ped.all) { if (!p || p.Dead || p.Down || p.Essential || p.Alien || p.st == Ped.State.Ride || HumanShield.Is(p)) continue; var d = p.transform.position - cam.position; float m = d.magnitude; if (m > bd || Vector3.Angle(cam.forward, d) > 28) continue; bd = m; best = p; } return best; }
     public static List<Person> Known() => Npcs.people.FindAll(q => q.known && !q.dead && !q.story && !q.essential && q.named);
-    public static string Hire(Ped p, Person q, int player, out Job job)
+    public static string Hire(Ped p, Person q, int player, out Job job) => Hire(p, q, player, 1, out job);
+    // as many as you pay for: there is no limit, on hitmen or on contracts
+    public static string Hire(Ped p, Person q, int player, int n, out Job job)
     {
-        job = null; int price = player >= 0 ? PLAYER : q != null ? Price(q) : Price(p); if (G.money < Promo.Cash(price)) return $"Half up front is not how this works. ${price:N0}."; if (jobs.Count >= 2) return "Two at a time. Wait.";
-        if (player >= 0) { if (!Online.On || Online.net == null) return "They are not around."; G.money -= Promo.Cash(price); Online.net.SendChat(HIT + player + ":" + Online.net.NameOf(Online.MeId)); job = new Job { who = Online.net.NameOf(player), price = price, online = true, limit = 150 }; jobs.Add(job); Note(price, job.who); return "The contract is out."; }
+        job = null; n = Mathf.Max(1, n); long total = (long)(player >= 0 ? PLAYER : q != null ? Price(q) : Price(p)) * n; if (total > int.MaxValue) return "That is more money than there is in this city."; int price = (int)total; if (G.money < Promo.Cash(price)) return $"{n:N0} cost ${price:N0}. Half up front is not how this works.";
+        if (player >= 0) { if (!Online.On || Online.net == null) return "They are not around."; int paid0 = Promo.Cash(price); G.money -= paid0; Online.net.SendChat(HIT + player + ":" + Online.net.NameOf(Online.MeId).Replace(":", " ") + ":" + n); job = new Job { who = Online.net.NameOf(player), price = price, online = true, limit = 150, count = n, paid = paid0 }; jobs.Add(job); Note(price, job.who); return "The contract is out."; }
         if (q != null && q.Alive && q.ped) p = q.ped; if (q == null && (!p || p.Dead)) return "Lost sight of them.";
-        G.money -= Promo.Cash(price); job = new Job { who = q != null ? q.name : "the stranger", target = p, person = q, price = price, far = !p }; if (p) job.killer = Send(p); jobs.Add(job); Note(price, job.who); return job.far ? "Leave it with us. You will hear." : "Someone is on the way.";
+        int paid = Promo.Cash(price); G.money -= paid; job = new Job { who = q != null ? q.name : "the stranger", target = p, person = q, price = price, paid = paid, far = !p, count = n }; if (p) Top(job, WAVE); jobs.Add(job); Note(price, job.who); return job.far ? "Leave it with us. You will hear." : n == 1 ? "Someone is on the way." : n <= WAVE ? n + " of them are on the way." : $"{n:N0} of them. {WAVE} go in first, the rest follow.";
     }
+    static void Top(Job j, int most) { int w = Mathf.Min(j.count, WAVE); while (most-- > 0 && j.killers.Count < WAVE && j.sent < j.count && j.target && !j.target.Dead) { j.killers.Add(Send(j.target, j.sent % w, w)); j.sent++; } }
     static void Note(int price, string who) { if (price > 0) PhoneWallet.Note("Contract: " + who, -Promo.Cash(price)); Sfx.Play(Sfx.Cash, .5f, .7f); }
     // the one who does it: comes from behind, armed, leaves when it is done
-    static Ped Send(Ped target)
+    static Ped Send(Ped target, int i, int n)
     {
-        var at = target.transform.position - target.transform.forward * 26 + Vector3.right * 6; if (World.SnapToWalk(at, 60, out int w, out float s)) at = World.walks[w].Eval(s, out _); var q = Npcs.Roll(false); var k = Ped.SpawnPerson(q, at, 0); k.foe = false; k.hp = 160; k.Arm(Random.value < .5f ? Gun.Pistol : Gun.Smg); k.mind.Fight(target, false); return k;
+        float a = i * 6.2832f / Mathf.Max(1, n) + Random.Range(-.3f, .3f), d = 24 + i % 4 * 5; var at = target.transform.position + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * d; if (n == 1) at = target.transform.position - target.transform.forward * 26 + Vector3.right * 6; if (World.SnapToWalk(at, 60, out int w, out float s)) at = World.walks[w].Eval(s, out _); var q = Npcs.Roll(false); var k = Ped.SpawnPerson(q, at, 0); k.foe = false; k.hp = 160; k.Arm(Random.value < .5f ? Gun.Pistol : Gun.Smg); k.mind.Fight(target, false); return k;
     }
     // a contract on you, from another player
     public static bool Net(int from, string text)
     {
         if (!text.StartsWith(HIT)) return false; var p = text.Substring(HIT.Length).Split(':'); if (p.Length < 2 || !int.TryParse(p[0], out int target) || target != Online.MeId) return true;
-        var pos = G.PlayerPos - G.player.transform.forward * 28; Modules.Goon(pos, Random.value < .5f ? Gun.Smg : Gun.Pistol, 170); G.hud.Big("A HITMAN IS AFTER YOU", RED2, 3); G.hud.Toast("Paid for by " + p[1], RED2); return true;
+        long n = p.Length > 2 && long.TryParse(p[2], out long c) ? System.Math.Max(1, c) : 1; payer = p[1]; bool first = incoming == 0; incoming += n; Goons(n == 1 ? 1 : WAVE, first && n == 1); G.hud.Big(n == 1 ? "A HITMAN IS AFTER YOU" : $"{n:N0} HITMEN ARE AFTER YOU", RED2, 3); G.hud.Toast("Paid for by " + p[1], RED2); return true;
     }
+    // the ones paid to come for you: never more than WAVE at once, the next one arrives when one goes down
+    static void Goons(int most, bool behind)
+    {
+        goons.RemoveAll(k => !k || k.Dead); for (int i = 0; i < most && incoming > 0 && goons.Count < WAVE; i++) { float a = Random.value * 6.2832f; var pos = G.PlayerPos + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * (28 + i % 4 * 4); if (behind) pos = G.PlayerPos - G.player.transform.forward * 28; goons.Add(Modules.Goon(pos, Random.value < .5f ? Gun.Smg : Gun.Pistol, 170)); incoming--; }
+    }
+    static float goonT; public static void CallOff() { incoming = 0; goons.Clear(); }
     public static void Tick(float dt)
     {
+        if (incoming > 0 || goons.Count > 0) { if (G.player.IsDown && G.health <= 0) { incoming = 0; goons.Clear(); } else if ((goonT -= dt) <= 0) { goonT = .7f; Goons(2, false); if (incoming == 0 && goons.Count == 0) G.hud.Toast("Nobody else is coming. The contract from " + payer + " ran out.", RED2); } }
         for (int i = jobs.Count - 1; i >= 0; i--)
         {
             var j = jobs[i]; j.t += dt; bool dead = j.target ? j.target.Dead : false;
             if (j.online) { if (j.t > 40) { Tell("The contract on " + j.who + " is running. Pay was taken."); jobs.RemoveAt(i); Done++; } continue; }
             if (j.far) { if (j.t > 75) { if (j.person != null) { j.person.dead = true; if (j.person.Alive && j.person.ped) j.person.ped.KillNow(); } Tell(j.who + ": it is done."); Done++; jobs.RemoveAt(i); } continue; }
-            if (dead) { Tell(j.who + ": it is done."); Done++; Leave(j); jobs.RemoveAt(i); if (Random.value < .15f) G.AddWanted(1, "CONTRACT KILLING"); continue; }
-            if (!j.killer || j.killer.Dead || j.t > j.limit || !j.target) { int back = j.price / 2; G.money += back; Tell($"It went wrong. ${back:N0} back."); Failed++; Leave(j); jobs.RemoveAt(i); continue; }
-            if (j.killer.mind != null && j.killer.mind.job != global::Job.Fight) j.killer.mind.Fight(j.target, false);
+            if (dead) { int spare = j.count - j.sent, back = (int)((long)j.paid * spare / j.count); G.money += back; Tell(j.who + ": it is done." + (back > 0 ? $" {spare:N0} were not needed: ${back:N0} back." : "")); Done++; Leave(j); jobs.RemoveAt(i); if (Random.value < .15f) G.AddWanted(1, "CONTRACT KILLING"); continue; }
+            j.killers.RemoveAll(k => !k || k.Dead); Top(j, 2); if (j.killers.Count == 0 && j.sent >= j.count || j.t > j.limit || !j.target) { int back = j.paid / 2 + (int)((long)j.paid * (j.count - j.sent) / j.count / 2); G.money += back; Tell($"It went wrong. ${back:N0} back."); Failed++; Leave(j); jobs.RemoveAt(i); continue; }
+            foreach (var k in j.killers) if (k.mind != null && k.mind.job != global::Job.Fight) k.mind.Fight(j.target, false);
         }
         Race(dt);
     }
-    static void Leave(Job j) { if (j.killer && !j.killer.Dead && j.killer.mind != null) { j.killer.mind.from = j.killer.transform.position; j.killer.mind.Set(global::Job.Leave); } }
+    static void Leave(Job j) { foreach (var k in j.killers) if (k && !k.Dead && k.mind != null) { k.mind.from = k.transform.position; k.mind.Set(global::Job.Leave); } }
     static void Tell(string s) => Notify.Push("Unknown number", s, RED2);
 
     // ------------------------------------------------------------------ street races
@@ -86,17 +97,18 @@ public class UnderworldHost : MonoBehaviour { void FixedUpdate() => Underworld.F
 // the app: one dark screen, three ways to pick somebody
 public class HitPage : PhonePage
 {
-    public override Color Back => Underworld.DARKR; public override Color Accent => Underworld.RED2; static Game G => Game.I; float d; public override void Tick(float dt) { if ((d += dt) > 1) { d = 0; Dirty(); } }
+    public override Color Back => Underworld.DARKR; public override Color Accent => Underworld.RED2; static Game G => Game.I; float d; static int many = 1; public override void Tick(float dt) { if ((d += dt) > 1) { d = 0; Dirty(); } }
     public override void Draw()
     {
         Fixed(true); Ico("back", 24, 70, 17, DIM); Txt("Contracts", 40, 56, 190, 22, INK, true); Right("$" + G.money.ToString("N0"), W - 16, 60, 110, 16, GREEN, true); Fixed(false); float y = 2;
-        foreach (var j in Underworld.jobs) { Box(12, y, W - 24, 48, Underworld.CARD4, 14); Txt(j.who, 24, y + 7, 200, 15, INK, true); Txt(j.online ? "out there" : j.far ? "being taken care of" : $"on it, {(int)(j.limit - j.t)} s left", 24, y + 26, 220, 13, Underworld.RED2); y += 54; }
+        Box(12, y, W - 24, 56, Underworld.CARD4, 14); Txt("HITMEN PER JOB", 24, y + 8, 160, 12, FAINT, true); Txt(many.ToString(), 24, y + 24, 80, 22, INK, true); float bx = W - 214; foreach (var (l, dv) in new[] { ("-", -1), ("+1", 1), ("+5", 5), ("+25", 25) }) { int dd = dv; Button("n" + l, l, bx, y + 11, 44, 34, Underworld.CARD3, () => { many = Mathf.Max(1, many + dd); Phone.Tap(); Dirty(); }, null, INK); bx += 49; } y += 62; Button("ntype", "Type a number", 12, y, W - 24, 40, Underworld.CARD3, () => Phone.Push(new TypePage("How many hitmen?", many.ToString(), 5, s => { if (int.TryParse(new string(System.Array.FindAll(s.ToCharArray(), char.IsDigit)), out int n) && n > 0) many = n; })), null, DIM); y += 48;
+        foreach (var j in Underworld.jobs) { Box(12, y, W - 24, 48, Underworld.CARD4, 14); Txt((j.count > 1 ? j.count + " on " : "") + j.who, 24, y + 7, 200, 15, INK, true); Txt(j.online ? "out there" : j.far ? "being taken care of" : $"on it, {(int)(j.limit - j.t)} s left", 24, y + 26, 220, 13, Underworld.RED2); y += 54; }
         Txt("SOMEBODY YOU CAN SEE", 20, y, 260, 12, FAINT, true); y += 18; var v = Underworld.Visible(); Box(12, y, W - 24, 58, Underworld.CARD3, 14);
-        if (v) { var pv = v; Txt(v.cop ? "The officer in front of you" : "The person in front of you", 24, y + 9, 200, 15, INK, true); Txt($"${Underworld.Price(v):N0}", 24, y + 30, 100, 14, Underworld.RED2, true); Button("see", "Hire", W - 96, y + 12, 72, 34, Underworld.RED2, () => Do(pv, null, -1), null, INK); } else Para("Point your camera at somebody first.", 24, y + 18, W - 60, 14, DIM); y += 66;
+        if (v) { var pv = v; Txt(v.cop ? "The officer in front of you" : "The person in front of you", 24, y + 9, 200, 15, INK, true); Txt($"${Underworld.Price(v) * many:N0}", 24, y + 30, 100, 14, Underworld.RED2, true); Button("see", "Hire", W - 96, y + 12, 72, 34, Underworld.RED2, () => Do(pv, null, -1), null, INK); } else Para("Point your camera at somebody first.", 24, y + 18, W - 60, 14, DIM); y += 66;
         var known = Underworld.Known(); Txt("SOMEBODY YOU KNOW", 20, y, 260, 12, FAINT, true); y += 18; if (known.Count == 0) { Para("You do not know anybody well enough yet.", 24, y, W - 48, 14, DIM); y += 30; }
-        foreach (var q in known) { var qq = q; Box(12, y, W - 24, 52, Underworld.CARD3, 14); Txt(q.name, 24, y + 7, 180, 15, INK, true); Txt((q.friend ? "a friend" : q.relation < 0 ? "no friend of yours" : "you know them") + $"   ${Underworld.Price(q):N0}", 24, y + 27, 200, 13, DIM); Button("k" + q.id, "Hire", W - 96, y + 9, 72, 34, Underworld.RED2, () => Do(null, qq, -1), null, INK); y += 58; }
-        Txt("ANOTHER PLAYER", 20, y + 4, 260, 12, FAINT, true); y += 22; int n = 0; if (Online.On && Online.net != null) for (int i = 0; i < Online.bodies.Length; i++) { if (i == Online.MeId || !Online.bodies[i]) continue; int id = i; n++; Box(12, y, W - 24, 52, Underworld.CARD3, 14); Txt(Online.net.NameOf(i), 24, y + 7, 180, 15, INK, true); Txt($"${Underworld.PLAYER:N0}", 24, y + 27, 100, 13, DIM); Button("pl" + i, "Hire", W - 96, y + 9, 72, 34, Underworld.RED2, () => Do(null, null, id), null, INK); y += 58; }
+        foreach (var q in known) { var qq = q; Box(12, y, W - 24, 52, Underworld.CARD3, 14); Txt(q.name, 24, y + 7, 180, 15, INK, true); Txt((q.friend ? "a friend" : q.relation < 0 ? "no friend of yours" : "you know them") + $"   ${Underworld.Price(q) * many:N0}", 24, y + 27, 200, 13, DIM); Button("k" + q.id, "Hire", W - 96, y + 9, 72, 34, Underworld.RED2, () => Do(null, qq, -1), null, INK); y += 58; }
+        Txt("ANOTHER PLAYER", 20, y + 4, 260, 12, FAINT, true); y += 22; int n = 0; if (Online.On && Online.net != null) for (int i = 0; i < Online.bodies.Length; i++) { if (i == Online.MeId || !Online.bodies[i]) continue; int id = i; n++; Box(12, y, W - 24, 52, Underworld.CARD3, 14); Txt(Online.net.NameOf(i), 24, y + 7, 180, 15, INK, true); Txt($"${Underworld.PLAYER * many:N0}", 24, y + 27, 100, 13, DIM); Button("pl" + i, "Hire", W - 96, y + 9, 72, 34, Underworld.RED2, () => Do(null, null, id), null, INK); y += 58; }
         if (n == 0) { Para("Play online and the other players show up here.", 24, y, W - 48, 14, DIM); y += 30; } contentH = y + 10;
     }
-    void Do(Ped p, Person q, int pl) { string r = Underworld.Hire(p, q, pl, out _); Answer("Contracts", r, Underworld.RED2, "cross"); Dirty(); }
+    void Do(Ped p, Person q, int pl) { string r = Underworld.Hire(p, q, pl, many, out _); Answer("Contracts", r, Underworld.RED2, "cross"); Dirty(); }
 }

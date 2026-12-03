@@ -19,8 +19,6 @@ public static class Phone
         ("phone", "Phone"),
         ("messages", "Messages"),
         ("camera", "Camera"),
-        ("appyard", "Appyard"),
-        ("hit", "Contracts"),
         ("gallery", "Gallery"),
         ("yowl", "Yowl"),
         ("map", "Map"),
@@ -30,6 +28,8 @@ public static class Phone
         ("arms", "Silver State"),
         ("tides", "Tides"),
         ("work", "Work"),
+        ("appyard", "Appyard"),
+        ("hit", "Contracts"),
         ("settings", "Settings"),
     };
 

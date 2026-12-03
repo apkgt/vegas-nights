@@ -12,7 +12,7 @@ public class Car : MonoBehaviour
     public static readonly List<Car> all = new List<Car>();
     public CarType type; public bool police; public Rigidbody rb; public BoxCollider box;
     public float throttle, steer; public bool handbrake, brakeHold;
-    public bool playerDriven, owned, display, siren, rare, electric; public Thrusters thr; [System.NonSerialized] public float grip = 1, offT; public bool AnyWheel => W[0].grounded || W[1].grounded || W[2].grounded || W[3].grounded; public bool Emergency => type == CarType.Ambulance || type == CarType.FireTruck; public bool Low => type == CarType.Sport || type == CarType.Roadster;
+    public bool playerDriven, owned, display, siren, rare, electric, ambient; public Thrusters thr; [System.NonSerialized] public float grip = 1, offT; public bool AnyWheel => W[0].grounded || W[1].grounded || W[2].grounded || W[3].grounded; public bool Emergency => type == CarType.Ambulance || type == CarType.FireTruck; public bool Low => type == CarType.Sport || type == CarType.Roadster;
     public CarAI ai; public HumanBody driver; public Transform seat; public Color paint;
     // online: a car everybody can see. Remote: somebody else's computer drives it, NetCar moves it and tells the wheels how fast
     [System.NonSerialized] public NetCar net; public bool Remote => net && net.remote; public void NetDouse() { burning = false; if (fireSrc) { Destroy(fireSrc); fireSrc = null; } }

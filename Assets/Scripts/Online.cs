@@ -6,8 +6,8 @@ using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 // Online free roam: the game's side. Starts and joins games, shows the other players and their cars, tells them what we do, and applies
-// what they do to us. Traffic, people on the sidewalk and the police are everybody's own; other players and their cars are solid in all of
-// them. Nothing here trusts what arrives: the network layer has checked and clamped it, and the victim decides what a hit does.
+// what they do to us. Players close to each other see the same traffic (driven by one of their games) and each other's police; people on
+// the sidewalk are everybody's own. Other players and their cars are solid in all of them. Nothing here trusts what arrives: the network layer has checked and clamped it, and the victim decides what a hit does.
 public static class Online
 {
     public const double DELAY = .12; public const string NOTE = "Up to eight players in one city: on your network, or over the internet with the host's address.";
@@ -32,14 +32,14 @@ public static class Online
     public static bool JoinTyped(string typed, string password = "") { if (!Wire.Address(typed, out var h, out int p)) { Status = "That is not an address. It looks like 192.168.1.20 or name.example.com:7777"; return false; } if (!Gfx.testing) PlayerPrefs.SetString("vegas.net.last", typed.Trim()); Join(h, p, password); return true; }
     static void Enter()
     {
-        Array.Clear(bodies, 0, bodies.Length); Array.Clear(gifts, 0, gifts.Length); Array.Clear(fired, 0, fired.Length); for (int i = 0; i < Wire.MAX; i++) askedAt[i] = sentAt[i] = giftAt[i] = -99; cars.Clear(); refused.Clear(); lines.Clear(); later.Clear(); pings.Clear(); On = true; Status = ""; wasDead = wasBusy = false; lastBy = Wire.NOBODY; Accepts = -1; shotOn = false; hitN = 0; clip0 = ""; blowAt = -1; act = default; actDone = false; actPaid = false; Car.bump -= Bump; Car.bump += Bump; G.StartGame(GameMode.Online, false); safeUntil = Wire.Now + 6; nextPose = lookAt = 0; lastPt = 0; lastCar = 0; sentLook = default;
+        Array.Clear(bodies, 0, bodies.Length); Array.Clear(gifts, 0, gifts.Length); Array.Clear(fired, 0, fired.Length); for (int i = 0; i < Wire.MAX; i++) askedAt[i] = sentAt[i] = giftAt[i] = -99; cars.Clear(); refused.Clear(); lines.Clear(); later.Clear(); pings.Clear(); On = true; Status = ""; Follower = false; Leader = Me; flipT = followT = 0; Members.Clear(); wasDead = wasBusy = false; lastBy = Wire.NOBODY; Accepts = -1; shotOn = false; hitN = 0; clip0 = ""; blowAt = -1; act = default; actDone = false; actPaid = false; Car.bump -= Bump; Car.bump += Bump; G.StartGame(GameMode.Online, false); safeUntil = Wire.Now + 6; nextPose = lookAt = 0; lastPt = 0; lastCar = 0; sentLook = default;
         if (Guest) { if (net.near.HasValue) G.player.Teleport(Beside(net.near.Value), 0); for (int i = 0; i < bodies.Length; i++) if (i != Me && net.members[i] != null) Add(i); foreach (var c in new List<NetCarInfo>(net.cars.Values)) Put(c); if (net.clockAt >= 0) G.timeOfDay = net.clock; }
         Print(Hosting ? $"You are hosting \"{net.game}\" on port {server.Port}." : $"You are in \"{net.game}\".", GOLD); Print(Pvp ? "Players can hurt each other. Crews cannot." : "Players cannot hurt each other.", GREY); Print("Enter: chat     Tab: players     Y: give, crew, places     B: emotes", GREY);
     }
     // ends the session. msg: shown on the menu (null: nothing to say)
     public static void Close(string msg)
     {
-        bool was = On; On = false; Car.bump -= Bump; if (chat.on) { chat.End(); G.menu = false; } freeAt = shutAt = -1; talkMine = false; target = null; foreach (var k in new List<NetCar>(cars.Values)) { if (!k) continue; if (k.remote) Remove(k); else Object.Destroy(k); } cars.Clear(); for (int i = 0; i < bodies.Length; i++) { if (bodies[i]) { bodies[i].GetOut(true); Object.Destroy(bodies[i].gameObject); } bodies[i] = null; }
+        bool was = On; On = false; Follower = false; Members.Clear(); Car.bump -= Bump; if (chat.on) { chat.End(); G.menu = false; } freeAt = shutAt = -1; talkMine = false; target = null; foreach (var k in new List<NetCar>(cars.Values)) { if (!k) continue; if (k.remote) Remove(k); else Object.Destroy(k); } cars.Clear(); for (int i = 0; i < bodies.Length; i++) { if (bodies[i]) { bodies[i].GetOut(true); Object.Destroy(bodies[i].gameObject); } bodies[i] = null; }
         foreach (var g in ghosts) if (g) Object.Destroy(g); ghosts.Clear(); if (was && act.phase == 2 && act.kind == 2 && G && G.player) G.ClearWanted(); act = default; var n = net; var s = server; net = null; server = null; if (n != null) n.Leave(); if (s != null) s.Stop(); if (was && G && G.hud) G.hud.OnlineHide(); if (was) Debug.Log("[ONLINE] closed " + msg);
         if (msg != null && G && G.hud) { Status = msg; if (was && G.started) { Shut(); G.ToMenu(); } G.hud.OnlineMessage(msg); }
     }
@@ -53,13 +53,13 @@ public static class Online
     public static NetCar CarOf(uint id) => id != 0 && cars.TryGetValue(id, out var c) && c ? c : null; public static NetClock Clock(int id) => id >= 0 && id < bodies.Length && bodies[id] ? bodies[id].clock : null; public static int DriverOf(NetCar k) { if (!k) return Wire.NOBODY; if (k.Mine) return G.player.Driving && G.player.car == k.car ? Me : Wire.NOBODY; for (int i = 0; i < bodies.Length; i++) if (bodies[i] && net.members[i] != null && net.members[i].posed && net.members[i].pose.car == k.id && net.members[i].pose.seat == 0) return i; return Wire.NOBODY; }
     static bool Posed(int i, out PoseMsg p) { p = default; if (net == null || i < 0 || i >= net.members.Length || net.members[i] == null || !net.members[i].posed) return false; p = net.members[i].pose; return true; }
     // may we hurt them / may they hurt us
-    public static bool CanHurt(int id) => On && Pvp && id != Me && !net.Friend(id) && Posed(id, out var p) && !p.Is(NetBit.DEAD) && !p.Is(NetBit.SAFE); public static bool CanBeHurt(int by) => On && Pvp && by != Me && !net.Friend(by) && !IsSafe && !G.busy && net.members[by] != null; public static bool CanHurtCar(NetCar k) => On && Pvp && k && !k.Mine && !net.Friend(k.owner);
+    public static bool CanHurt(int id) => On && Pvp && id != Me && !net.Friend(id) && Posed(id, out var p) && !p.Is(NetBit.DEAD) && !p.Is(NetBit.SAFE); public static bool CanBeHurt(int by) => On && Pvp && by != Me && !net.Friend(by) && !IsSafe && !G.busy && net.members[by] != null; public static bool CanHurtCar(NetCar k) => On && k && !k.Mine && (k.traffic && k.npc || Pvp && !net.Friend(k.owner));
 
     // ------------------------------------------------------------------ every frame, also in the menu: before the game (Early) and after the camera (Late)
     public static void Early(float dt)
     {
         double t = Wire.Now; if (net == null) { Flags(); return; } server?.Tick(t); net?.Tick(t); if (net == null) return; if (!On) { if (net.state == NetClient.S.Password && G.hud) G.hud.OnlineAskPassword(net.why); return; } if (!G.started) { Close(null); return; }
-        CarsTick(t); Keys(); Deaths(t); for (int i = later.Count - 1; i >= 0; i--) if (t >= later[i].at) { var q = later[i]; later.RemoveAt(i); if (bodies[q.from]) bodies[q.from].Fired(q.shot); } for (int i = pings.Count - 1; i >= 0; i--) if (t > pings[i].until) pings.RemoveAt(i); ActTick(dt); Melee();
+        CarsTick(t); Streets(t); Keys(); Deaths(t); for (int i = later.Count - 1; i >= 0; i--) if (t >= later[i].at) { var q = later[i]; later.RemoveAt(i); if (bodies[q.from]) bodies[q.from].Fired(q.shot); } for (int i = pings.Count - 1; i >= 0; i--) if (t > pings[i].until) pings.RemoveAt(i); ActTick(dt); Melee();
     }
     public static void Late(float dt)
     {
@@ -96,7 +96,7 @@ public static class Online
         if (c && c.net && c.net.remote && p.Driving) { var k = c.net; if (t - k.takeAt > 2) { k.takeAt = t; k.owner = Me; k.SetRemote(false); c.handbrake = false; net.SendTake(k.id, true); } }
         List<NetCar> gone = null; foreach (var k in cars.Values)
         {
-            if (!k || !k.car) continue; if (k.Mine && k.car.dead && !k.deadSent) { k.deadSent = true; net.SendDead(k.id); } if (!k.Mine || k.car.dead) continue; bool inside = p.car == k.car; if (!inside) foreach (var b in bodies) if (b && b.now.car == k.id) inside = true; if (inside) { k.usedAt = t; continue; }
+            if (!k || !k.car) continue; if (k.Mine && k.car.dead && !k.deadSent) { k.deadSent = true; net.SendDead(k.id); } if (!k.Mine || k.car.dead) continue; bool inside = p.car == k.car; if (!inside) foreach (var b in bodies) if (b && b.now.car == k.id) inside = true; if (inside) { k.usedAt = t; continue; } if (k.traffic && k.car.ai) continue;
             // a cab that has driven on, or something we left long ago far from everybody
             bool chauffeur = k.car.ai && k.car.driver; if (t - k.usedAt > (chauffeur ? 12 : 150) && (chauffeur || Alone(k.car.transform.position, 120))) (gone ?? (gone = new List<NetCar>())).Add(k);
         }
@@ -105,6 +105,49 @@ public static class Online
         if (p.Passenger && c && c.net && MySeat > 0) foreach (var b in bodies) if (b && b.Ride == c.net && b.Seat == MySeat && b.id < Me) { int s = c.net.FreeSeat(); if (s > 0) SitAt(c, s); else p.EndRide(); break; }
         if (p.Passenger && c && c.Sinking) { var q = c.transform.position; p.EndRide(); p.Teleport(new Vector3(q.x, .1f, q.z), c.transform.eulerAngles.y); }
     }
+    // our traffic car, stolen by somebody else: its driver lands on the street here too
+    static void ThrowOut(Car c) { var d = c.driver; c.driver = null; c.driverDead = false; var at = c.transform.position - c.transform.right * (c.halfWidth + .7f) + Vector3.up * .5f; Object.Destroy(d.gameObject); Ped.SpawnThrown(at, -c.transform.right * 3.5f + Vector3.up * 2, c.police ? c.type == CarType.Suv ? 2 : 1 : 0); }
+
+    // ------------------------------------------------------------------ the streets: players close to each other see the same traffic and the same police. In every group of players near each other
+    // the game with the lowest number drives the traffic for all of them and the others put theirs away; every game shows its police to whoever is near
+    public const float GROUP = 400, SHARE = 320, UNSHARE = 390;
+    public static bool Follower { get; private set; } public static int Leader { get; private set; }
+    public static readonly List<Vector3> Members = new List<Vector3>();   // the players whose traffic our game drives, us first
+    static double streetAt; static float flipT, followT; static readonly Vector3?[] spots = new Vector3?[Wire.MAX]; static readonly bool[] grouped = new bool[Wire.MAX]; static readonly Queue<int> reach = new Queue<int>();
+    static void Streets(double t)
+    {
+        if (t < streetAt) return; streetAt = t + .5;
+        for (int i = 0; i < Wire.MAX; i++) { spots[i] = null; grouped[i] = false; if (i == Me) spots[i] = G.PlayerPos; else if (bodies[i] && Posed(i, out var ps) && Wire.Finite(ps.p)) spots[i] = ps.p; }
+        grouped[Me] = true; reach.Clear(); reach.Enqueue(Me); while (reach.Count > 0) { int a = reach.Dequeue(); for (int b = 0; b < Wire.MAX; b++) if (!grouped[b] && spots[b].HasValue && Flat(spots[a].Value - spots[b].Value) < GROUP) { grouped[b] = true; reach.Enqueue(b); } }
+        int lead = Me; Members.Clear(); Members.Add(G.PlayerPos); for (int i = 0; i < Wire.MAX; i++) if (grouped[i] && i != Me) { Members.Add(spots[i].Value); if (i < lead) lead = i; }
+        // a second of patience before anybody changes sides, so two players at the edge do not swap traffic back and forth
+        bool want = lead != Me; if (want != Follower) { flipT += .5f; if (flipT >= 1.5f) { flipT = 0; Follower = want; followT = 0; } } else flipT = 0; Leader = Follower ? lead : Me; if (Follower) followT += .5f;
+        // a follower's own traffic makes way: what nobody is looking at at once, the rest a few seconds later
+        if (Follower) foreach (var c in Car.all.ToArray()) if (OwnTraffic(c) && (followT > 5 || !Seen(c))) { Car.all.Remove(c); Object.Destroy(c.gameObject); }
+        // and what we had shared before we knew we follow goes too, on every computer
+        if (Follower) { List<NetCar> drop = null; foreach (var k in cars.Values) if (k && k.Mine && k.traffic && k.car && k.car.ambient && k.car.ai && !k.car.playerDriven && (followT > 5 || !Seen(k.car))) (drop ?? (drop = new List<NetCar>())).Add(k); if (drop != null) foreach (var k in drop) { var c = k.car; Unshare(k); Car.all.Remove(c); Object.Destroy(c.gameObject); } }
+        // our traffic and police that somebody else is near: shared. Shared traffic nobody else is near any more: ours alone again
+        foreach (var c in Car.all.ToArray())
+        {
+            if (!c || c.net || c.dead || !c.ai || c.playerDriven || c.display || !Wire.Finite(c.transform.position)) continue; bool police = c.ai.mode == CarAI.Mode.Police; if (!police && (c.ai.mode != CarAI.Mode.Traffic || !c.ambient || Follower || c.ai.parked || !c.driver || c.driverDead)) continue;   // police: roadblocks too
+            if (refused.TryGetValue(c, out double until) && t < until || !Others(c.transform.position, SHARE)) continue;
+            var k = NetCar.Share(c, Wire.Random32(), Me); k.traffic = true; cars[k.id] = k; net.SendCar(new NetCarInfo { id = k.id, type = (byte)c.type, driver = Wire.NOBODY, paint = c.paint, p = c.rb.position, q = c.rb.rotation, flags = (byte)(NetCarInfo.TRAFFIC | NetCarInfo.NPC | (c.police && c.type != CarType.Police ? NetCarInfo.POLICE : 0)) }); net.SendRide(k.Capture());
+        }
+        List<NetCar> alone = null; foreach (var k in cars.Values) if (k && k.Mine && k.traffic && k.car && k.car.ai && !k.car.playerDriven && !Others(k.car.transform.position, UNSHARE)) (alone ?? (alone = new List<NetCar>())).Add(k); if (alone != null) foreach (var k in alone) Unshare(k);
+    }
+    static float Flat(Vector3 v) { v.y = 0; return v.magnitude; }
+    static bool Others(Vector3 p, float d) { for (int i = 0; i < Wire.MAX; i++) if (i != Me && spots[i].HasValue && Flat(spots[i].Value - p) < d) return true; return false; }
+    static bool Seen(Car c) { foreach (var r in c.GetComponentsInChildren<Renderer>()) if (r.isVisible) return true; return false; }
+    public static bool OwnTraffic(Car c) => c && c.ambient && !c.net && c.ai && c.ai.mode == CarAI.Mode.Traffic && !c.ai.parked && !c.playerDriven && !c.owned && !c.rare && !c.display && !c.dead && !c.Military && c != G.HeroCar && c != Underworld.rival && !Crime.Uses(c);
+    // a shared car of ours becomes ours alone (it is about to be moved, or nobody else is near)
+    public static void Unshare(NetCar k) { if (!k || net == null) return; net.SendGone(k.id); cars.Remove(k.id); if (k.car) refused[k.car] = Wire.Now + 3; Object.Destroy(k); }
+    // for the traffic our game drives: how far the nearest of our group is, a road near one of them that we cannot see, and how many cars
+    public static float Nearest(Vector3 p) { float d = Flat(G.PlayerPos - p); foreach (var m in Members) d = Mathf.Min(d, Flat(m - p)); return d; }
+    public static int RoadNear(Vector3 me)
+    {
+        for (int k = 0; k < 6; k++) { var m = Members.Count > 1 && Random.value < .6f ? Members[Random.Range(1, Members.Count)] : me; bool mine = Flat(m - me) < 1; int e = World.RandomEdgeNear(m, mine ? 110 : 120, 320); if (e >= 0 && Flat(World.edges[e].pa - me) > 110) return e; } return -1;
+    }
+    public static int TrafficFor(int one) { int spots0 = 0; for (int i = 0; i < Members.Count; i++) { bool apart = true; for (int j = 0; j < i; j++) if (Flat(Members[i] - Members[j]) < 250) apart = false; if (apart) spots0++; } return Mathf.Min(one * 2, one + Mathf.RoundToInt(one * .6f * Mathf.Max(0, spots0 - 1))); }
     static bool Alone(Vector3 p, float d) { if ((G.PlayerPos - p).sqrMagnitude < d * d) return false; foreach (var b in bodies) if (b && (b.At - p).sqrMagnitude < d * d) return false; return true; }
     static void Put(NetCarInfo i) { if (cars.ContainsKey(i.id) || (i.flags & NetCarInfo.DEAD) != 0 || i.owner == Me) return; cars[i.id] = NetCar.Make(i); }
     static void Remove(NetCar k) { cars.Remove(k.id); if (!k) return; k.Empty(); if (k.car) { Car.all.Remove(k.car); Object.Destroy(k.car.gameObject); } }
@@ -113,7 +156,10 @@ public static class Online
     // F at a car: true when that was everything there is to do (ride along, or no room), false: get in the ordinary way
     public static bool Enter(Car c)
     {
-        if (!On || !c.net || !c.net.remote) return false; var k = c.net; int d = DriverOf(k); if (d == Wire.NOBODY && !k.npc) return false; int s = k.FreeSeat(); if (s < 0) { G.hud.Toast("NO ROOM", GREY); return true; } if (c.rb.linearVelocity.magnitude > 7) { G.hud.Toast("TOO FAST", GREY); return true; } MySeat = s; G.player.RideIn(c, s != 1); if (G.player.car == c && s == 3) SitAt(c, s); return true;
+        if (!On || !c.net || !c.net.remote) return false; var k = c.net; int d = DriverOf(k);
+        // somebody else's traffic: stolen like our own, the driver comes out
+        if (k.traffic && k.npc && d == Wire.NOBODY) { if (c.rb.linearVelocity.magnitude > 9) { G.hud.Toast("TOO FAST", GREY); return true; } k.Hijack(); net.SendTake(k.id, true); if (!c.police) G.Carjacked(c); return false; }
+        if (d == Wire.NOBODY && !k.npc) return false; int s = k.FreeSeat(); if (s < 0) { G.hud.Toast("NO ROOM", GREY); return true; } if (c.rb.linearVelocity.magnitude > 7) { G.hud.Toast("TOO FAST", GREY); return true; } MySeat = s; G.player.RideIn(c, s != 1); if (G.player.car == c && s == 3) SitAt(c, s); return true;
     }
     static void SitAt(Car c, int s) { MySeat = s; NetMoves.Stop(G.player.body); c.Seat(G.player.body, Ped.SeatAt(c, s)); NetMoves.Moved(G.player.body); }
     // our own car touches a parked one that another computer looks after: we look after it from now on, so it can be pushed. And what hits
@@ -124,7 +170,8 @@ public static class Online
         float v = k.relativeVelocity.magnitude; if (v < 4 || Wire.Now < dentAt) return; dentAt = Wire.Now + .08; var ct = k.GetContact(0); float span = 0; for (int i = 1; i < k.contactCount; i++) span = Mathf.Max(span, Vector3.Distance(k.GetContact(i).point, ct.point)); net.SendDent(new DentMsg { car = c.net.id, at = c.transform.InverseTransformPoint(ct.point), dir = c.transform.InverseTransformDirection(ct.normal), speed = Mathf.Abs(Vector3.Dot(k.relativeVelocity, ct.normal)), span = span });
     }
     // run over by a shared car: only if its driver may hurt us
-    public static bool Struck(Car c) { if (!On || !c.net || !c.net.remote) return true; int d = DriverOf(c.net); if (d == Wire.NOBODY) d = c.net.owner; if (d == Me || !CanBeHurt(d)) return false; lastBy = d; lastGun = 250; lastByAt = Wire.Now; return true; }
+    public static bool Struck(Car c) { if (!On || !c.net || !c.net.remote) return true; int d = DriverOf(c.net); if (d == Wire.NOBODY && c.net.traffic && c.net.npc) return true;   // somebody else's traffic: it hurts, and nobody gets the blame
+         if (d == Wire.NOBODY) d = c.net.owner; if (d == Me || !CanBeHurt(d)) return false; lastBy = d; lastGun = 250; lastByAt = Wire.Now; return true; }
 
     // ------------------------------------------------------------------ what we do to others (called from Combat)
     static ShotMsg shot; static bool shotOn;
@@ -186,7 +233,7 @@ public static class Online
         public override void CarNew(NetCarInfo c) { if (On) Put(c); }
         public override void CarOwner(uint id, int owner, int driver)
         {
-            if (!On) return; if (!cars.TryGetValue(id, out var k) || !k) { if (owner != Me && net.cars.TryGetValue(id, out var i)) Put(i); return; } k.Handover(owner, driver); bool mine = owner == Me; if (mine == k.remote) k.SetRemote(!mine); if (!mine && G.player.Driving && G.player.car == k.car && driver != Me) { G.player.ExitCar(true); G.hud.Toast(net.NameOf(driver).ToUpperInvariant() + " WAS FASTER", GREY); }
+            if (!On) return; if (!cars.TryGetValue(id, out var k) || !k) { if (owner != Me && net.cars.TryGetValue(id, out var i)) Put(i); return; } k.Handover(owner, driver); bool mine = owner == Me; if (mine == k.remote) k.SetRemote(!mine); if (!mine && k.traffic && k.car && k.car.driver && k.car.driver != G.player.body) ThrowOut(k.car); if (!mine && G.player.Driving && G.player.car == k.car && driver != Me) { G.player.ExitCar(true); G.hud.Toast(net.NameOf(driver).ToUpperInvariant() + " WAS FASTER", GREY); }
         }
         public override void CarGone(uint id) { if (!On || !cars.TryGetValue(id, out var k)) return; if (!k) { cars.Remove(id); return; } if (k.remote) { Remove(k); return; } cars.Remove(id); if (k.car) refused[k.car] = Wire.Now + 20; Object.Destroy(k); }
         public override void CarDead(int from, uint id) { if (On && cars.TryGetValue(id, out var k) && k && k.remote) { cars.Remove(id); k.Explode(CanBeHurt(from)); Object.Destroy(k); } }
@@ -214,7 +261,7 @@ public static class Online
         }
         public override void CarHit(int from, CarHitMsg h)
         {
-            if (!On || !CanBeHurt(from) || !cars.TryGetValue(h.car, out var k) || !k || k.remote || !k.car || k.car.dead) return; var at = k.car.transform.TransformPoint(Vector3.ClampMagnitude(h.at, 12)); lastBy = G.player.car == k.car ? from : lastBy; if (G.player.car == k.car) { lastGun = h.gun; lastByAt = Wire.Now; } k.car.Bullet(Mathf.Min(h.dmg, 160), at, false); Sfx.At(Sfx.Clang, at, .5f, Random.Range(.8f, 1.3f), 60); if (G.player.car == k.car && !k.car.tracked && Random.value < .22f) G.HurtBullet(Mathf.Min(h.dmg, 60) * .18f, bodies[from] ? bodies[from].At : at); if (Dead) Deaths(Wire.Now);
+            if (!On || !cars.TryGetValue(h.car, out var k) || !k || k.remote || !k.car || k.car.dead || !(k.traffic && k.car.ai) && !CanBeHurt(from)) return; var at = k.car.transform.TransformPoint(Vector3.ClampMagnitude(h.at, 12)); lastBy = G.player.car == k.car ? from : lastBy; if (G.player.car == k.car) { lastGun = h.gun; lastByAt = Wire.Now; } k.car.Bullet(Mathf.Min(h.dmg, 160), at, false); Sfx.At(Sfx.Clang, at, .5f, Random.Range(.8f, 1.3f), 60); if (G.player.car == k.car && !k.car.tracked && Random.value < .22f) G.HurtBullet(Mathf.Min(h.dmg, 60) * .18f, bodies[from] ? bodies[from].At : at); if (Dead) Deaths(Wire.Now);
         }
         public override void Emote(int from, int kind) { if (On && bodies[from]) bodies[from].Emote(kind); }
         public override void Anim(int from, string clip, bool once) { if (On && bodies[from]) bodies[from].Clip(clip, once); }

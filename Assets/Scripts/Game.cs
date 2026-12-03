@@ -55,7 +55,7 @@ public partial class Game : MonoBehaviour
         t0 = Time.realtimeSinceStartup; PeopleLook.Warm(); Debug.Log($"[PEOPLE] looks ready in {Time.realtimeSinceStartup - t0:0.00}s"); load.Step(.9f, "Opening the casinos"); yield return null; SpawnWorld(); Gfx.Apply(); cam.cullingMask = ~(1 << World.MapLayer); cam.farClipPlane = 30000; Robbery.Build(); Homes.Build(); JobPlaces.Raise(); hud = Hud.Create(display, body); hud.ShowTitle(true); ready = true; CityRays.Apply(); load.Done(); yield return null;
         if (autotest) AudioTap.Install(cam.gameObject, shotDir);
         if (autotest && System.Array.IndexOf(args, "-film") >= 0) FilmOn();
-        if (autotest) StartCoroutine(System.Array.IndexOf(args, "-underworld") >= 0 ? UnderworldTest() : System.Array.IndexOf(args, "-appyard") >= 0 ? AppyardTest() : System.Array.IndexOf(args, "-boss") >= 0 ? BossTest() : System.Array.IndexOf(args, "-traffic") >= 0 ? TrafficTest() : System.Array.IndexOf(args, "-shield") >= 0 ? ShieldTest() : System.Array.IndexOf(args, "-crime") >= 0 ? CrimeTest() : System.Array.IndexOf(args, "-jobs") >= 0 ? JobsTest() : System.Array.IndexOf(args, "-strange") >= 0 ? StrangeTest() : System.Array.IndexOf(args, "-guns") >= 0 ? GunsTest() : System.Array.IndexOf(args, "-jobs") >= 0 ? JobsTest() : System.Array.IndexOf(args, "-market") >= 0 ? MarketTest() : System.Array.IndexOf(args, "-guns") >= 0 ? GunsTest() : System.Array.IndexOf(args, "-jobs") >= 0 ? JobsTest() : System.Array.IndexOf(args, "-market") >= 0 ? MarketTest() : System.Array.IndexOf(args, "-guns") >= 0 ? GunsTest() : System.Array.IndexOf(args, "-roads") >= 0 ? RoadsTest() : System.Array.IndexOf(args, "-online") >= 0 ? OnlineTest() : System.Array.IndexOf(args, "-nethost") >= 0 || System.Array.IndexOf(args, "-netjoin") >= 0 ? OnlinePair() : System.Array.IndexOf(args, "-move") >= 0 ? MoveTest() : System.Array.IndexOf(args, "-rays") >= 0 ? RaysTest() : System.Array.IndexOf(args, "-homes") >= 0 ? HomesTest() : System.Array.IndexOf(args, "-rob") >= 0 ? RobberyTest() : System.Array.IndexOf(args, "-story") >= 0 ? StoryTest() : System.Array.IndexOf(args, "-stand") >= 0 ? StandTest() : System.Array.IndexOf(args, "-voice") >= 0 ? VoiceTest() : System.Array.IndexOf(args, "-trailer") >= 0 ? TrailerTest() : System.Array.IndexOf(args, "-services") >= 0 ? ServicesTest() : System.Array.IndexOf(args, "-friends") >= 0 ? FriendsTest() : System.Array.IndexOf(args, "-phone") >= 0 ? PhoneTest() : System.Array.IndexOf(args, "-sound") >= 0 ? SoundTest() : System.Array.IndexOf(args, "-diag") >= 0 ? Diag() : System.Array.IndexOf(args, "-visit") >= 0 ? VisitTest() : System.Array.IndexOf(args, "-probe") >= 0 ? ProbeTest() : System.Array.IndexOf(args, "-combat") >= 0 ? CombatTest() : System.Array.IndexOf(args, "-perf") >= 0 ? PerfTest() : System.Array.IndexOf(args, "-people") >= 0 ? PeopleTest() : System.Array.IndexOf(args, "-cars") >= 0 ? CarsTest() : System.Array.IndexOf(args, "-look") >= 0 ? LookTest() : System.Array.IndexOf(args, "-drive") >= 0 ? DriveTest() : System.Array.IndexOf(args, "-chase") >= 0 ? ChaseTest() : System.Array.IndexOf(args, "-anim") >= 0 ? AnimTest() : System.Array.IndexOf(args, "-play") >= 0 ? PlayTest() : AutoTest());
+        if (autotest) StartCoroutine(System.Array.IndexOf(args, "-streets") >= 0 ? StreetsTest() : System.Array.IndexOf(args, "-underworld") >= 0 ? UnderworldTest() : System.Array.IndexOf(args, "-appyard") >= 0 ? AppyardTest() : System.Array.IndexOf(args, "-boss") >= 0 ? BossTest() : System.Array.IndexOf(args, "-traffic") >= 0 ? TrafficTest() : System.Array.IndexOf(args, "-shield") >= 0 ? ShieldTest() : System.Array.IndexOf(args, "-crime") >= 0 ? CrimeTest() : System.Array.IndexOf(args, "-jobs") >= 0 ? JobsTest() : System.Array.IndexOf(args, "-strange") >= 0 ? StrangeTest() : System.Array.IndexOf(args, "-guns") >= 0 ? GunsTest() : System.Array.IndexOf(args, "-jobs") >= 0 ? JobsTest() : System.Array.IndexOf(args, "-market") >= 0 ? MarketTest() : System.Array.IndexOf(args, "-guns") >= 0 ? GunsTest() : System.Array.IndexOf(args, "-jobs") >= 0 ? JobsTest() : System.Array.IndexOf(args, "-market") >= 0 ? MarketTest() : System.Array.IndexOf(args, "-guns") >= 0 ? GunsTest() : System.Array.IndexOf(args, "-roads") >= 0 ? RoadsTest() : System.Array.IndexOf(args, "-online") >= 0 ? OnlineTest() : System.Array.IndexOf(args, "-nethost") >= 0 || System.Array.IndexOf(args, "-netjoin") >= 0 ? OnlinePair() : System.Array.IndexOf(args, "-move") >= 0 ? MoveTest() : System.Array.IndexOf(args, "-rays") >= 0 ? RaysTest() : System.Array.IndexOf(args, "-homes") >= 0 ? HomesTest() : System.Array.IndexOf(args, "-rob") >= 0 ? RobberyTest() : System.Array.IndexOf(args, "-story") >= 0 ? StoryTest() : System.Array.IndexOf(args, "-stand") >= 0 ? StandTest() : System.Array.IndexOf(args, "-voice") >= 0 ? VoiceTest() : System.Array.IndexOf(args, "-trailer") >= 0 ? TrailerTest() : System.Array.IndexOf(args, "-services") >= 0 ? ServicesTest() : System.Array.IndexOf(args, "-friends") >= 0 ? FriendsTest() : System.Array.IndexOf(args, "-phone") >= 0 ? PhoneTest() : System.Array.IndexOf(args, "-sound") >= 0 ? SoundTest() : System.Array.IndexOf(args, "-diag") >= 0 ? Diag() : System.Array.IndexOf(args, "-visit") >= 0 ? VisitTest() : System.Array.IndexOf(args, "-probe") >= 0 ? ProbeTest() : System.Array.IndexOf(args, "-combat") >= 0 ? CombatTest() : System.Array.IndexOf(args, "-perf") >= 0 ? PerfTest() : System.Array.IndexOf(args, "-people") >= 0 ? PeopleTest() : System.Array.IndexOf(args, "-cars") >= 0 ? CarsTest() : System.Array.IndexOf(args, "-look") >= 0 ? LookTest() : System.Array.IndexOf(args, "-drive") >= 0 ? DriveTest() : System.Array.IndexOf(args, "-chase") >= 0 ? ChaseTest() : System.Array.IndexOf(args, "-anim") >= 0 ? AnimTest() : System.Array.IndexOf(args, "-play") >= 0 ? PlayTest() : AutoTest());
     }
 
     void SetupLighting()
@@ -136,7 +136,7 @@ public partial class Game : MonoBehaviour
         var c = Car.Spawn(type, World.edges[e].pa, 0, type == CarType.Police ? new Color(.06f, .06f, .07f) : type == CarType.Taxi ? new Color(1f, .78f, .1f) : RandomColor());
         int lane = Random.Range(0, World.edges[e].lanes);
         CarAI.Place(c, e, lane, Random.Range(0f, World.edges[e].len));
-        var ai = c.gameObject.AddComponent<CarAI>(); ai.Init(CarAI.Mode.Traffic, e, lane, Random.Range(.8f, 1.05f) * World.edges[e].speed);
+        var ai = c.gameObject.AddComponent<CarAI>(); ai.Init(CarAI.Mode.Traffic, e, lane, Random.Range(.8f, 1.05f) * World.edges[e].speed); c.ambient = true;
         c.SetDriver(HumanBody.Create(Random.value < .4f, type == CarType.Police ? Outfit.Cop() : Outfit.Random(), c.transform.position, 0));
         return c;
     }
@@ -228,7 +228,7 @@ public partial class Game : MonoBehaviour
         var cars = Car.all.FindAll(c => c && c.ai && !c.net && !c.police && !c.playerDriven && !c.owned && !c.dead && c.ai.mode == CarAI.Mode.Traffic);
         cars.Sort((a, b) => D2(b.transform.position, pp).CompareTo(D2(a.transform.position, pp)));
         for (int i = 0; i < cars.Count - (Gfx.Traffic - 3); i++) { Car.all.Remove(cars[i]); Destroy(cars[i].gameObject); }
-        for (int i = cars.Count; i < Gfx.Traffic - 3; i++) SpawnTraffic(RandomType(), pp, 80, 320);
+        if (!Online.Follower) for (int i = cars.Count; i < Gfx.Traffic - 3; i++) SpawnTraffic(RandomType(), pp, 80, 320);
     }
     // the automated test must never grab the mouse of whoever is using the computer
     public bool MouseFree => autotestKeys || Cursor.lockState == CursorLockMode.Locked;
@@ -320,19 +320,19 @@ public partial class Game : MonoBehaviour
     void Recycle(float dt)
     {
         recycleT -= dt; if (recycleT > 0 || noRecycle) return; recycleT = 1;
-        Vector3 pp = PlayerPos; int policeCars = 0;
+        Vector3 pp = PlayerPos; int policeCars = 0; bool follow = Online.On && Online.Follower, group = Online.On && !follow && Online.Members.Count > 1;   // online: a follower has no traffic of its own, a leader drives it for the whole group
         foreach (var c in Car.all.ToArray())
         {
             if (!c || c.net || c.playerDriven || c.owned || c.rare || c.display || c.dead || c.Military || (c.ai && c.ai.parked) || Crime.Uses(c)) continue;
             float d = D2(c.transform.position, pp);
             if (c.ai)
             {
-                if (c.police) policeCars++; if (c.burning || c.health < 40) { if (d > 260 && !Visible(c)) { Car.all.Remove(c); Destroy(c.gameObject); } continue; }
-                bool far = c.ai.mode == CarAI.Mode.Traffic && d > 340, deadEnd = c.ai.deadEndT > 8;
+                if (follow && c.ai.mode == CarAI.Mode.Traffic) continue; if (c.police) policeCars++; if (c.burning || c.health < 40) { if (d > 260 && !Visible(c)) { Car.all.Remove(c); Destroy(c.gameObject); } continue; }
+                bool far = c.ai.mode == CarAI.Mode.Traffic && (group ? Online.Nearest(c.transform.position) : d) > 340, deadEnd = c.ai.deadEndT > 8;
                 if ((far || deadEnd) && !Visible(c))
                 {
                     if (c.police && policeCars > 3) { Destroy(c.gameObject); continue; }
-                    int e = World.RandomEdgeNear(pp, 110, 320); if (e < 0) continue;
+                    int e = group ? Online.RoadNear(pp) : World.RandomEdgeNear(pp, 110, 320); if (e < 0) continue;
                     int lane = Random.Range(0, World.edges[e].lanes);
                     CarAI.Place(c, e, lane, Random.Range(0f, World.edges[e].len)); c.ai.Init(CarAI.Mode.Traffic, e, lane, Random.Range(.8f, 1.05f) * World.edges[e].speed);
                 }
@@ -341,6 +341,13 @@ public partial class Game : MonoBehaviour
             {
                 if (World.RandomParking(pp, 120, 340, out var pos, out var yaw)) { c.transform.SetPositionAndRotation(pos + Vector3.up * .2f, Quaternion.Euler(0, yaw, 0)); c.rb.position = c.transform.position; c.rb.rotation = c.transform.rotation; c.rb.linearVelocity = Vector3.zero; }
             }
+        }
+        // online, unless another game drives our traffic: as many cars as the group needs, on roads near its players
+        if (Online.On && !follow)
+        {
+            int want = Online.TrafficFor(Gfx.Traffic - 3), n = 0; foreach (var c in Car.all) if (c && c.ambient && c.ai && !c.police && !c.dead && c.ai.mode == CarAI.Mode.Traffic && !c.ai.parked && !c.playerDriven && (!c.net || c.net.Mine)) n++;
+            for (int i = 0; i < 6 && n < want; i++) { int e = Online.RoadNear(pp); if (e < 0) break; SpawnTrafficAt(e, RandomType()); n++; }
+            if (n > want + 4) { int cut = 3; foreach (var c in Car.all.ToArray()) if (cut > 0 && Online.OwnTraffic(c) && !c.police && Online.Nearest(c.transform.position) > 300 && !Visible(c)) { Car.all.Remove(c); Destroy(c.gameObject); cut--; } }
         }
         foreach (var p in Ped.all.ToArray())
         {

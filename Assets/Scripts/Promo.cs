@@ -7,7 +7,7 @@ public static class Promo
 {
     const string SECRET = "ALLIN777"; static readonly Dictionary<string, (float off, int uses)> CODES = new Dictionary<string, (float, int)> { { "VEGAS10", (.10f, 10) }, { "NEON15", (.15f, 6) }, { "JACKPOT25", (.25f, 4) }, { "ROYAL40", (.40f, 2) }, { "HALFOFF", (.50f, 1) } };
     public static string Code { get; private set; } = ""; public static bool Free => Code == SECRET; static bool loaded;
-    static int Used(string c) => PlayerPrefs.GetInt("promo.used." + c, 0); static void Load() { if (loaded) return; loaded = true; Code = PlayerPrefs.GetString("promo.code", ""); }
+    static int Used(string c) => PlayerPrefs.GetInt("promo.used." + c, 0); static void Load() { if (loaded) return; loaded = true; Code = Gfx.testing ? "" : PlayerPrefs.GetString("promo.code", ""); }
     public static float Off { get { Load(); return Free ? 1 : CODES.TryGetValue(Code, out var c) && Used(Code) < c.uses ? c.off : 0; } }
     public static int Left => Free ? 999 : CODES.TryGetValue(Code, out var c) ? Mathf.Max(0, c.uses - Used(Code)) : 0;
     // the price with the code that is on right now
@@ -15,7 +15,7 @@ public static class Promo
     // shops you walk into, meetings, homes: only the secret code counts there
     public static int Cash(int p) { Load(); return Free ? 0 : p; }
     public static void Use() { Load(); if (Free || Off <= 0) return; PlayerPrefs.SetInt("promo.used." + Code, Used(Code) + 1); if (Left <= 0) Code = ""; Save(); }
-    static void Save() { PlayerPrefs.SetString("promo.code", Code); PlayerPrefs.Save(); }
+    static void Save() { if (Gfx.testing) return; PlayerPrefs.SetString("promo.code", Code); PlayerPrefs.Save(); }
     public static bool Enter(string s, out string say)
     {
         Load(); s = (s ?? "").Trim().ToUpperInvariant(); if (s == SECRET) { Code = s; Save(); say = "Everything is free now."; return true; }

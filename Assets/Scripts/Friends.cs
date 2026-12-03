@@ -45,7 +45,7 @@ public static class Friends
     }
     public static bool HangOut(Person q, bool phone = true)
     {
-        if (q == null || q.dead || q.enemy) return false; if (q.argue > 0 && phone) { Phone(q, "argue.call"); return false; } if (Wedding.now != null && Wedding.now.q == q) { if (phone) Phone(q, "date.wait"); return false; } if (crew.Contains(q)) { if (q.Alive) Join(q); return true; } if (date != null && date.q == q || favor != null && favor.q == q) { if (phone) Phone(q, date != null && date.q == q ? "date.wait" : "favor.yes"); return false; } if (crew.Count >= 3) { if (phone) G.hud.Say(q.name, "You already have a crowd with you. Another time!"); return false; }
+        if (q == null || q.dead || q.enemy) return false; if (q.argue > 0 && phone) { Phone(q, "argue.call"); return false; } if (Wedding.now != null && Wedding.now.q == q) { if (phone) Phone(q, "date.wait"); return false; } if (crew.Contains(q)) { if (q.Alive) Join(q); return true; } if (date != null && date.q == q || favor != null && favor.q == q) { if (phone) Phone(q, date != null && date.q == q ? "date.wait" : "favor.yes"); return false; } if (Company >= 3) { if (phone) G.hud.Say(q.name, "You already have a crowd with you. Another time!"); return false; }
         bool near = q.Alive && Flat(q.ped.transform.position - G.PlayerPos).magnitude < 60; if (!Npcs.always && !q.married && !q.best && phone) { if (q.relation < 25) { if (phone) Phone(q, "hang.no"); return false; } if (Time.time < q.busyUntil) { if (phone) Phone(q, "call.busy"); return false; } if (!near && q.relation < 70 && Random.value < .14f) { q.busyUntil = Time.time + Random.Range(60f, 150f); if (phone) Phone(q, "call.busy"); return false; } }
         if (q.Alive && !near) { if (q.ped.Down) return false; Object.Destroy(q.ped.gameObject); q.ped = null; } if (!Near(q, 30, 75)) { if (phone) Phone(q, "call.busy"); return false; } if (phone) Phone(q, "hang.yes"); Join(q); return true;
     }
@@ -64,6 +64,8 @@ public static class Friends
         var q = p.who; if (q == null) { Npcs.Release(p); return; } if (G.player.InCar) { if (Flat(p.transform.position - G.PlayerPos).magnitude > 160 && !G.NpcSees(p.transform.position) && !(date != null && date.q == q)) { Dismiss(q, null); } return; }
         if (!G.NpcSees(p.transform.position) && (Npcs.HiddenAny(G.PlayerPos, 20, 50, out var pos, out _) || G.PlayerPos.y < 2.5f && Npcs.Hidden(G.PlayerPos, 24, 55, out pos, out _))) { p.transform.position = pos; p.mind.Set(Job.Follow); p.mind.arriving = true; }
     }
+    // friends with you, not counting the bodyguards you pay for
+    public static int Company { get { int n = 0; foreach (var x in crew) if (!StoreGuard.Is(x)) n++; return n; } }
     public static int FreeSeat(Car c, Ped me)
     {
         if (!c || c.tracked || c.dead) return -1; int max = c.Low || c.type == CarType.Truck ? 1 : 3, taken = -1; if (G.player.car == c) taken = G.player.Passenger ? G.player.body.transform.localPosition.z < Ped.SeatAt(c, 0).z - .45f ? 2 : 1 : 0;
@@ -78,7 +80,7 @@ public static class Friends
     public static bool Help(Person q, bool phone = true)
     {
         if (!CanHelp(q)) { if (phone) Phone(q, "help.no"); return false; } q.helping = true; if (q.Alive && Flat(q.ped.transform.position - G.PlayerPos).magnitude < 70) { if (phone) Phone(q, "help.yes"); Join(q); q.ped.hp = Mathf.Max(q.ped.hp, 130); q.ped.Arm(WeaponOf(q)); return true; }
-        if (q.Alive && q.ped.Down || crew.Count >= 4) { q.helping = false; return false; } if (q.Alive) { Object.Destroy(q.ped.gameObject); q.ped = null; }
+        if (q.Alive && q.ped.Down || Company >= 4 && !StoreGuard.Is(q)) { q.helping = false; return false; } if (q.Alive) { Object.Destroy(q.ped.gameObject); q.ped = null; }
         // by car when the fight is on a street, on foot otherwise
         if (Random.value < .55f && ByCar(q, 95, 190, 8, out var c, out var pos, out float yaw)) { var pd = Ped.SpawnPerson(q, pos + Vector3.up * .3f, yaw); pd.hp = 140; pd.Arm(WeaponOf(q)); crew.Add(q); q.coming = true; pd.mind.Set(Job.Scene); Drive(c, pd, () => G.PlayerPos, 18, 24, false, () => { if (!pd || pd.Dead) return; pd.Unseat(); Join(q); }); if (phone) Phone(q, "help.car"); return true; }
         if (!Near(q, 28, 62)) { q.helping = false; if (phone) Phone(q, "call.busy"); return false; } q.ped.hp = 140; q.ped.Arm(WeaponOf(q)); Join(q); if (phone) Phone(q, "help.yes"); return true;

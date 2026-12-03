@@ -249,7 +249,7 @@ public partial class Game
             if (!c.police && c.ai && c.ai.mode == CarAI.Mode.Traffic) traffic++;
         }
         if (wrecks > 12 && old && old.WreckAge > 12) kill.Add(old); foreach (var c in kill) { Car.all.Remove(c); Destroy(c.gameObject); }
-        if (traffic < Gfx.Traffic - 3) { int e = HiddenEdge(pp, 120, 300); if (e >= 0) SpawnTrafficAt(e, RandomType()); }
+        if (traffic < Gfx.Traffic - 3 && !Online.Follower) { int e = HiddenEdge(pp, 120, 300); if (e >= 0) SpawnTrafficAt(e, RandomType()); }
         foreach (var cp in cops.ToArray()) if (cp && D2(cp.transform.position, pp) > 130 && !Visible(cp)) { cops.Remove(cp); if (cp.home && !cp.home.dead) { cp.home.crew++; } Destroy(cp.gameObject); }
     }
 }

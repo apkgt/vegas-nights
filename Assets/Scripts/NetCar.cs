@@ -5,7 +5,7 @@ using UnityEngine;
 // everywhere else (remote) it is steered along that path with velocities, so it still pushes and is pushed, and the wheels turn with it.
 public class NetCar : MonoBehaviour
 {
-    public uint id; public Car car; public int owner, driver = Wire.NOBODY; public bool remote, lit, npc; public double takeAt = -9, born, usedAt; public bool deadSent; public RideMsg now; public Color paint; public float hp = 100;
+    public uint id; public Car car; public int owner, driver = Wire.NOBODY; public bool remote, lit, npc, traffic; public double takeAt = -9, born, usedAt; public bool deadSent; public RideMsg now; public Color paint; public float hp = 100;
     readonly NetTrack<RideMsg> track = new NetTrack<RideMsg>(); bool placed; float gap, honkT, burnT, soundV, skidV; AudioSource engine, skid, horn; HumanBody chauffeur; public float Off { get; private set; } public float Gap => gap;
     static Game G => Game.I; public bool Mine => !remote; public bool Dead => !car || car.dead;
 
@@ -13,7 +13,7 @@ public class NetCar : MonoBehaviour
     // somebody else's car turns up in this world
     public static NetCar Make(NetCarInfo i)
     {
-        Clear(i.p); var c = Car.Spawn((CarType)i.type, i.p, i.q.eulerAngles.y, i.paint, (i.flags & NetCarInfo.POLICE) != 0); c.transform.SetPositionAndRotation(i.p, i.q); c.rb.position = i.p; c.rb.rotation = i.q; var k = Share(c, i.id, i.owner); k.driver = i.driver; k.now = new RideMsg { id = i.id, p = i.p, q = i.q, hp = 100 }; k.SetRemote(true); return k;
+        Clear(i.p); var c = Car.Spawn((CarType)i.type, i.p, i.q.eulerAngles.y, i.paint, (i.flags & NetCarInfo.POLICE) != 0); c.transform.SetPositionAndRotation(i.p, i.q); c.rb.position = i.p; c.rb.rotation = i.q; var k = Share(c, i.id, i.owner); k.driver = i.driver; k.traffic = (i.flags & NetCarInfo.TRAFFIC) != 0; k.npc = k.traffic && (i.flags & NetCarInfo.NPC) != 0; k.now = new RideMsg { id = i.id, p = i.p, q = i.q, hp = 100 }; k.SetRemote(true); return k;
     }
     // our own parked and passing cars make room for one that really is there
     static void Clear(Vector3 p)
@@ -29,6 +29,8 @@ public class NetCar : MonoBehaviour
         bool was = remote; remote = on; var rb = car.rb; rb.useGravity = !on && !car.Sinking; rb.maxAngularVelocity = on ? 25 : 9; track.Clear(); if (on) { placed = false; if (car.ai) { Destroy(car.ai); car.ai = null; } car.handbrake = false; car.brakeHold = false; car.NetDouse(); if (car.playerDriven) car.SetPlayerAudio(false); now.p = rb.position; now.q = rb.rotation; now.v = now.w = Vector3.zero; now.hp = Mathf.Max(0, car.health); }
         else { lit = false; NoChauffeur(); Quiet(); if (was) { car.NetWheels(0, Vector3.Dot(rb.linearVelocity, transform.forward), 0, true, 0); car.throttle = car.steer = 0; car.handbrake = true; car.brakeHold = false; if (car.thr) car.thr.boost = car.thr.lift = false; car.health = Mathf.Max(car.health, 3); if (now.Is(NetBit.BURN)) car.Damage(car.hull * .05f, false); } usedAt = Wire.Now; }
     }
+    // somebody else's traffic car, stolen here: the physics are ours from now on, and the one at the wheel is a real driver who can be thrown out
+    public void Hijack() { var d = chauffeur; chauffeur = null; owner = Online.Me; takeAt = Wire.Now; SetRemote(false); if (d && car) { car.SetDriver(d); car.driverDead = false; } }
     public void Handover(int to, int drv) { if (owner != to) track.Clear(); owner = to; driver = drv; }
     public void Take(RideMsg r) { if (!remote || !track.Add(r.t, r)) return; driver = r.Is(NetBit.DRIVER) ? owner : Wire.NOBODY; npc = r.Is(NetBit.NPC); usedAt = Wire.Now; }
     bool Sample(float dt)
@@ -52,7 +54,7 @@ public class NetCar : MonoBehaviour
         car.NetWheels(now.steer, v, Mathf.Clamp01((now.slip / 3.2f - .35f) * .45f), now.Is(NetBit.AIRBORNE), dt); if (car.thr) { car.thr.boost = now.Is(NetBit.BOOST); car.thr.lift = now.Is(NetBit.LIFT); }
         if (car.tracked && live) { float y = now.gunYaw * Mathf.Deg2Rad, p = now.gunPitch * Mathf.Deg2Rad, c = Mathf.Cos(p); car.AimGun((car.turret ? car.turret.position : transform.position + Vector3.up * 2) + new Vector3(Mathf.Sin(y) * c, Mathf.Sin(p), Mathf.Cos(y) * c) * 60, dt, 70); }
         if (now.Is(NetBit.BURN)) { burnT -= dt; if (burnT <= 0) { burnT = .08f; Fx.Fire(car.EnginePos + Random.insideUnitSphere * .4f, Vector3.up * .8f + car.rb.linearVelocity * .6f, .8f); } }
-        if (npc && live && !chauffeur && !car.tracked) { chauffeur = HumanBody.Create(false, Outfit.Random(), transform.position, 0); car.SetDriver(chauffeur); } else if ((!npc || !live) && chauffeur) NoChauffeur(); Sound(dt, live, v);
+        if (npc && live && !chauffeur && !car.tracked) { chauffeur = HumanBody.Create(!car.police && Random.value < .4f, car.police ? Outfit.Cop() : Outfit.Random(), transform.position, 0); car.SetDriver(chauffeur); } else if ((!npc || !live) && chauffeur) NoChauffeur(); Sound(dt, live, v);
     }
     void NoChauffeur() { if (!chauffeur) return; if (car && car.driver == chauffeur) car.driver = null; Destroy(chauffeur.gameObject); chauffeur = null; }
 
@@ -76,7 +78,7 @@ public class NetCar : MonoBehaviour
         if (me && car.thr) { if (car.thr.boost && car.thr.psi > 0) f |= NetBit.BOOST; if (car.thr.lift && car.thr.psi > 0) f |= NetBit.LIFT; } if (me && !G.paused && !G.menu && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.hKey.isPressed) f |= NetBit.HORN;
         var r = new RideMsg { id = id, t = Wire.Ms, flags = f, p = rb.position, q = rb.rotation, v = rb.linearVelocity, w = rb.angularVelocity, steer = car.steer, throttle = car.throttle, rpm = car.rpm01, hp = car.health, slip = car.slip }; if (car.tracked) { var d = car.GunDir; r.gunYaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; r.gunPitch = Mathf.Asin(Mathf.Clamp(d.y, -1, 1)) * Mathf.Rad2Deg; } driver = me ? Online.Me : Wire.NOBODY; now = r; return r;
     }
-    float sendAt; Vector3 sentP; public bool Due(float t) { float v = car.rb.linearVelocity.magnitude; bool busy = G.player.car == car || v > .25f || car.rb.angularVelocity.magnitude > .2f || (car.rb.position - sentP).sqrMagnitude > .01f; if (t < sendAt) return false; sendAt = t + (busy ? .05f : 1.4f); sentP = car.rb.position; return true; }
+    float sendAt; Vector3 sentP; public bool Due(float t) { float v = car.rb.linearVelocity.magnitude; bool busy = G.player.car == car || v > .25f || car.rb.angularVelocity.magnitude > .2f || (car.rb.position - sentP).sqrMagnitude > .01f; if (t < sendAt) return false; sendAt = t + (busy ? (car.ai && G.player.car != car ? .1f : .05f) : 1.4f); sentP = car.rb.position; return true; }
 
     // ------------------------------------------------------------------ hurt
     // a round of ours in somebody else's car: holes and glass here, the rest is up to its owner
