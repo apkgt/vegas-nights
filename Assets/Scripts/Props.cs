@@ -139,6 +139,6 @@ public static class Props
         else { rb.linearVelocity = dir * sp * Random.Range(.75f, 1.05f) + Vector3.up * Random.Range(.08f, .22f) * sp; rb.angularVelocity = Random.insideUnitSphere * Mathf.Clamp(sp * .5f, 1, 9); }
         Object.Destroy(go, 60); Fx.Scrape(at, -dir, Mathf.Clamp(sp, 4, 20)); Sfx.At(k.mass > 100 ? Sfx.Crash : Sfx.Clang, at, Mathf.Clamp01(.3f + sp / 25f), Random.Range(.8f, 1.15f), 110);
         if (L.glass) Fx.Glass(new Bounds(it.p + Vector3.up * b.center.y, b.size), dir, vel * .4f);
-        if (k.name == "fire_hydrant") { geysers.Add((it.p + Vector3.up * .25f, Time.time + 38)); Sfx.At(Sfx.Hiss, it.p, 1, .7f, 90); { var gs = new GameObject("geyser sound"); gs.transform.position = it.p + Vector3.up; Sfx.Loop(gs, Sfx.Hydrant, .9f, 70); Object.Destroy(gs, 37); } } if (it.lamp >= 0) Lamp(it.lamp, false); if (k.name.StartsWith("palm") || k.leaf) Fx.Dust(at, Vector3.up, 1, .3f);
+        if (k.name == "fire_hydrant") { geysers.Add((it.p + Vector3.up * .25f, Time.time + 38)); Feet.Spill(it.p + Vector3.right * 1.2f, 3.4f); Sfx.At(Sfx.Hiss, it.p, 1, .7f, 90); { var gs = new GameObject("geyser sound"); gs.transform.position = it.p + Vector3.up; Sfx.Loop(gs, Sfx.Hydrant, .9f, 70); Object.Destroy(gs, 37); } } if (it.lamp >= 0) Lamp(it.lamp, false); if (k.name.StartsWith("palm") || k.leaf) Fx.Dust(at, Vector3.up, 1, .3f);
     }
 }

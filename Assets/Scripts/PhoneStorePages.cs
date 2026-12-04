@@ -45,6 +45,13 @@ public class StorePage : StoreBase
     void Cars(ref float y)
     {
         int on = 0, bad = 0; foreach (var o in Store.garage) { if (o.coming) on++; if (o.wreck) bad++; } int c = Store.garage.Count; Box(12, y, W - 24, 62, Store.CARDY2, 18); Ico("key", 42, y + 31, 28, Store.ACC); Txt("My cars", 70, y + 10, 180, 18, INK, true); Txt(c == 0 ? "None yet. That can change." : c + (c == 1 ? " car" : " cars") + (on > 0 ? $", {on} coming" : "") + (bad > 0 ? $", {bad} wrecked" : ""), 70, y + 34, 200, 14, DIM); Ico("chev", W - 34, y + 31, 15, FAINT); Item("garage", 12, y, W - 24, 62, 18, () => Phone.Push(new GaragePage())); y += 70;
+        // the fighter jet, on top of the list
+        if (Near(y, 222))
+        {
+            Box(12, y, W - 24, 214, Store.CARDY, 18); Picture(Store.JetPic, "car", 16, y + 6, W - 32, 146); Txt(Store.JET_NAME, 26, y + 158, 170, 18, INK, true);
+            Right(Store.JetOwned ? "Yours" : D(Store.JET_PRICE), W - 26, y + 158, 170, 18, Store.JetOwned ? GREEN : Store.ACC, true); Txt("Fighter jet  ·  610 km/h", 26, y + 182, 190, 13, DIM); Right("only here", W - 26, y + 182, 110, 13, FAINT);
+        }
+        Item("jet", 12, y, W - 24, 214, 18, () => Phone.Push(new JetPage())); y += 222;
         foreach (var m in Store.CARS)
         {
             var mm = m; if (Near(y, 164)) { Box(12, y, W - 24, 160, Store.CARDY, 18); Picture(StorePics.Car(m.type, ShowColor(m)), "car", 16, y + 6, W - 32, 112); Txt(m.name, 26, y + 122, 150, 18, INK, true); Right(D(m.price), W - 26, y + 122, 120, 18, Store.ACC, true); Txt($"{m.speed:0} km/h", 26, y + 142, 120, 13, DIM); Right("delivered", W - 26, y + 142, 120, 13, FAINT); }
@@ -106,6 +113,37 @@ public class ModelPage : StoreBase
     {
         if (G.money < Promo.Price(m.price)) { Bad($"You need {D(Promo.Price(m.price) - G.money)} more."); return; } if (!Sure("buy")) return; if (!Store.BuyCar(m, color, out var why)) { Bad(why); return; } Good($"A {Store.COLORS[color].ToLower()} {m.name} is on its way.", "car"); Phone.Swap(new OwnedPage(Store.garage[Store.garage.Count - 1]), 1);
     }
+}
+
+// The fighter jet: buy it once, then have it brought to the nearest long road.
+public class JetPage : StoreBase
+{
+    public JetPage() { selKey = Store.JetOwned ? "bring" : "buy"; }
+    public override void Draw()
+    {
+        Head(Store.JET_NAME); Picture(Store.JetPic, "car", 0, 0, W, 180); float y = 188;
+        y += Para("A twin-engine fighter jet, the only one for sale in the state. Takes off from any long straight road and does 610 km/h with the afterburner lit. The missiles are for looks. The lawyers insisted.", 20, y, W - 40, 15, DIM) + 12;
+        Meter("Speed", 1, y, Store.ACC); Meter("Handling", .8f, y + 22, Store.ACC); Meter("Strength", .45f, y + 44, Store.ACC); y += 74;
+        if (!Store.JetOwned)
+        {
+            int p = Promo.Price(Store.JET_PRICE); bool can = G.money >= p;
+            Button("buy", Asks("buy") ? "Sure? Press again" : "Buy it  " + D(p), 12, y, W - 24, 52, can ? Store.ACC : Store.CARDY2, Buy, "bag", can ? DARK : DIM); y += 64;
+            y += Para("A pilot flies it to the nearest long straight road and leaves it there with the engines warm. Hold W, then SPACE past 120 km/h to take off.", 20, y, W - 40, 13, FAINT) + 8;
+        }
+        else
+        {
+            Act("bring", "car", "Bring it to me", D(Store.JET_BRING), ref y, Store.ACC, Bring);
+            if (Flight.owned && !Flight.owned.dead) Act("where", "pin", "Where is it?", null, ref y, Store.ACC, () => Go(Flight.owned.transform.position, "Your jet"));
+            y += Para(Flight.owned && Flight.owned.dead ? "It is a wreck right now. The insurance parks a new one at the airport, or we bring one to you." : "It waits at the airport when you are not flying it.", 20, y, W - 40, 13, FAINT) + 8;
+        }
+        contentH = y + 10;
+    }
+    void Buy()
+    {
+        int p = Promo.Price(Store.JET_PRICE); if (G.money < p) { Bad($"You need {D(p - G.money)} more."); return; } if (!Sure("buy")) return;
+        if (!Store.BuyJet(out var why)) { Bad(why); return; } selKey = "bring"; Good("Your " + Store.JET_NAME + " is ready. It is on your GPS.", "check"); Dirty();
+    }
+    void Bring() { if (!Store.BringJet(out var why)) { Bad(why); return; } Good("Your jet is waiting on the nearest long road. It is on your GPS.", "pin"); Dirty(); }
 }
 
 // What you own on wheels.

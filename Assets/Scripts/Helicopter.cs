@@ -14,7 +14,7 @@ public class Helicopter : MonoBehaviour, IShootable
     static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
     static Texture2D beamTex, discTex;
 
-    static Material Mat(string n, bool mil)
+    public static Material Mat(string n, bool mil)
     {
         n = n.Replace(" (Instance)", ""); string key = n + (mil ? "M" : "P"); if (mats.TryGetValue(key, out var m) && m) return m;
         if (n == "Paint") m = mil ? Mats.Lit(new Color(.735f, .64f, .485f), .26f) : Mats.Paint(new Color(.92f, .93f, .94f));

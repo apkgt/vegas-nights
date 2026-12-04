@@ -64,6 +64,24 @@ public static class Store
         why = o.gift ? "You never sell your first car." : o.rare ? "Nobody could afford it." : o.coming ? "Wait until it has arrived." : o.Mine ? "Get out of it first." : null; if (why != null) return false; int p = SellPrice(o); garage.Remove(o); StoreWorld.Sold(o); Earn(p, "Sold: " + o.Name); return true;
     }
 
+    // ------------------------------------------------------------------ the fighter jet: one of them, sold here and nowhere else
+    public const string JET_NAME = "Desert Wraith"; public const int JET_PRICE = 150_000_000, JET_BRING = 25_000;
+    public static bool JetOwned => Save.data != null && Save.data.jet;
+    static Texture2D jetPic; public static Texture2D JetPic => jetPic ? jetPic : jetPic = Resources.Load<Texture2D>("Exotic/jet_shop");
+    public static bool BuyJet(out string why)
+    {
+        if (JetOwned) { why = "You already have one. One is plenty."; return false; }
+        if (!Pay(JET_PRICE, "Fighter jet: " + JET_NAME, out why)) return false;
+        Save.data.jet = true; if (!Flight.Deliver()) Flight.ParkOwned(true); return true;
+    }
+    public static bool BringJet(out string why)
+    {
+        why = !JetOwned ? "You do not own one yet." : Flight.InOwnedJet ? "You are sitting in it." : G.wanted > 0 ? "Not during a chase." : null; if (why != null) return false;
+        if (!Pay(JET_BRING, "Jet delivery: " + JET_NAME, out why)) return false;
+        if (!Flight.Deliver()) { why = "No long, clear road near you for a take-off. Try one of the big boulevards."; Earn(JET_BRING, "Refund: jet delivery"); return false; }
+        return true;
+    }
+
     // ------------------------------------------------------------------ presents, medicine, food (ids as in Goods)
     public class Thing { public string id, name, text; public int price, heal; public float run; }
     public static readonly Thing[] GOODS =

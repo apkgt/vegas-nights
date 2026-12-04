@@ -33,9 +33,18 @@ public static class StoreGuard
         Store.Tell(n == 1 && got == 1 ? $"{fresh[0].q.First} is your bodyguard for the next eight minutes." : rest == 0 ? $"{n:N0} bodyguards are on their way. Eight minutes each." : got == 0 ? $"{n:N0} more bodyguards are waiting round the corner. They step in when one of yours falls." : $"{got} bodyguards are on their way and {rest:N0} more wait round the corner to step in. Eight minutes each.");
         return true;
     }
-    static One Make()
+    // one from the secret monkey shop (Monkeys.cs): a monkey in a tuxedo and shades with an AK-47, paid in cash on the spot
+    public static bool HireMonkey(int price, out string why, out string name)
     {
-        var p = Npcs.Roll(Random.value < .3f); p.nature = Random.value < .5f ? Nature.Chill : Nature.Proud; p.job = "bodyguard"; p.likes = 0; p.named = true; p.relation = 75; p.gun = Random.value < .5f ? Gun.Smg : Gun.Pistol; p.look.shirt = new Color(.045f, .047f, .055f); p.look.pants = new Color(.04f, .042f, .05f); p.look.shoes = new Color(.02f, .02f, .02f); p.look.sole = new Color(.03f, .03f, .03f); p.look.beard = Random.value < .4f ? .35f : 0;
+        name = null; why = G.busy || G.player.IsDown ? "Not right now." : Friends.date != null ? "On a date? Be serious." : Aliens.Active ? "Not even a monkey is paid enough for that." : G.money < price ? $"You need ${price - G.money:N0} more." : null; if (why != null) return false;
+        var o = Make(true); if (!Fetch(o, 7, 20) && !Fetch(o, 20, 60)) { Drop(o); why = "No monkey can get to you here. Try another street."; return false; }
+        G.money -= price; Sfx.Play(Sfx.Cash, .8f); team.Add(o); name = o.q.First; return true;
+    }
+    static readonly string[] MONKEYS = { "Coco Tuxedo", "Mister Bananas", "Kong Jr.", "Agent Peel", "Bubbles Banano", "Sir Swings" };
+    static One Make(bool monkey = false)
+    {
+        var p = Npcs.Roll(!monkey && Random.value < .3f); p.nature = Random.value < .5f ? Nature.Chill : Nature.Proud; p.job = "bodyguard"; p.likes = 0; p.named = true; p.relation = 75; p.gun = Random.value < .5f ? Gun.Smg : Gun.Pistol; p.look.shirt = new Color(.045f, .047f, .055f); p.look.pants = new Color(.04f, .042f, .05f); p.look.shoes = new Color(.02f, .02f, .02f); p.look.sole = new Color(.03f, .03f, .03f); p.look.beard = Random.value < .4f ? .35f : 0;
+        if (monkey) { p.model = "monkey"; p.skin = "monkey_tux"; p.shades = true; p.gun = Gun.Rifle; p.name = MONKEYS[Random.Range(0, MONKEYS.Length)]; p.job = "monkey bodyguard"; p.nature = Nature.Proud; }
         if (team.Count < 3) Npcs.Know(p); mine.Add(p); return new One { q = p, left = SECONDS };
     }
     static void Drop(One o) { mine.Remove(o.q); if (o.q.ped) Object.Destroy(o.q.ped.gameObject); Friends.crew.Remove(o.q); }

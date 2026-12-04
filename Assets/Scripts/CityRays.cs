@@ -4,7 +4,7 @@ using UnityEngine;
 // Ray tracing (Options.RayTracing): the city as data for the tracer, and the switch. Works on any graphics chip with compute shaders.
 public static partial class CityRays
 {
-    public static bool On => ready && Options.RayTracing && Game.I && Game.I.rays && SystemInfo.supportsComputeShaders; static bool ready; public static int Segments; public static float BuildMs;
+    public static bool On => ready && Options.RayTracing && Game.I && Game.I.rays && SystemInfo.supportsComputeShaders && !World.Island; static bool ready; public static int Segments; public static float BuildMs;      // off on the island: its walls are the old city's and would mirror buildings that are not there
     public static ComputeBuffer cells, refs, segA, segB, segC, cars; public static Vector4 grid; public static Vector2Int size; public static float maxH; public static int carCount; static readonly Vector4[] carData = new Vector4[40 * 3]; const float CELL = 20;
     public static void Apply() { if (Options.RayTracing && !ready && SystemInfo.supportsComputeShaders) Build(); Shader.SetGlobalVector("_CityRayOn", new Vector4(On ? 1 : 0, 5, 0, 0)); }
     static void Build()

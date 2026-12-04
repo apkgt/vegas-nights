@@ -62,7 +62,7 @@ public enum GameMode { Free, Story, Online }
 // What is remembered between sessions (one slot per mode).
 [Serializable] public class SaveData
 {
-    public int version = 1, money = 2500, mission, followers = 12; public bool started, roadster; public float hour = 17.25f; public List<string> done = new List<string>(); public List<SavedContact> people = new List<SavedContact>(); public List<string> goods = new List<string>(), homes = new List<string>(), cars = new List<string>(), shares = new List<string>(), work = new List<string>(), pc = new List<string>(), market = new List<string>(), armor = new List<string>(), mods = new List<string>(); public int[] ammo = new int[8]; public bool[] has = new bool[8];
+    public int version = 1, money = 2500, mission, followers = 12, storyV; public bool started, roadster, jet; public float hour = 17.25f; public List<string> done = new List<string>(); public List<SavedContact> people = new List<SavedContact>(); public bool monkeyGang; public List<int> golden = new List<int>(); public List<string> eggs = new List<string>(); public List<string> goods = new List<string>(), homes = new List<string>(), cars = new List<string>(), shares = new List<string>(), work = new List<string>(), pc = new List<string>(), market = new List<string>(), armor = new List<string>(), mods = new List<string>(); public int[] ammo = new int[8]; public bool[] has = new bool[8];
 }
 [Serializable] public class SavedContact { public string id, name, data; public bool female; public int relation, love; }
 public static class Save
@@ -77,6 +77,8 @@ public static class Save
 // Options that are not graphics quality.
 public static class Options
 {
+    // the map: the island (the player's own map) or the old city. Tests use the old city unless -island is given.
+    static int map = -1; public static bool Island { get { if (map < 0) map = Gfx.testing ? (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-island") >= 0 ? 1 : 0) : PlayerPrefs.GetInt("vegas.map", 1); return map > 0; } set { map = value ? 1 : 0; if (!Gfx.testing) { PlayerPrefs.SetInt("vegas.map", map); PlayerPrefs.Save(); } } }
     static int gore = -1; public static int Gore { get { if (gore < 0) gore = Gfx.testing ? 2 : PlayerPrefs.GetInt("vegas.gore", 2); return gore; } set { gore = Mathf.Clamp(value, 0, 2); if (!Gfx.testing) PlayerPrefs.SetInt("vegas.gore", gore); } }      // 0 off, 1 blood, 2 full
     static float mouse = -1; public static float Mouse { get { if (mouse < 0) mouse = Gfx.testing ? 1 : PlayerPrefs.GetFloat("vegas.mouse", 1); return mouse; } set { mouse = value; if (!Gfx.testing) PlayerPrefs.SetFloat("vegas.mouse", value); } }
     public static float Volume { set { AudioListener.volume = value; if (!Gfx.testing) PlayerPrefs.SetFloat("vegas.volume", value); } } public static void LoadVolume() { AudioListener.volume = Gfx.testing ? 1 : PlayerPrefs.GetFloat("vegas.volume", 1); }

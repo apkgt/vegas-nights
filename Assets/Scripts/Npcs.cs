@@ -13,6 +13,7 @@ public enum Nature { Friendly, Shy, Proud, Hot, Funny, Romantic, Grumpy, Chill }
     // a life together: what you are to each other, quarrels (why, since when), debts, and dates on the calendar (hours, see Life.clock)
     public bool engaged, married, home, best, rival, asked; public int hugs, dances, argue, tries, debt, reminded, years, plan, day = -1; public float wed, argued, paid, saw, lent, expect, nice; public int[] given = new int[6]; [System.NonSerialized] public float healed, sweet; [System.NonSerialized] public bool athome;
     [System.NonSerialized] public Contact contact; [System.NonSerialized] public Ped ped; [System.NonSerialized] public Material mat; [System.NonSerialized] public float mood, textAt, nextAt, busyUntil, lastSeen, hang, hangGain; [System.NonSerialized] public bool helping, coming; [System.NonSerialized] public int shownR, shownL;
+    public string model, skin; public bool shades;      // a body of its own (Resources/People/<model>, the colours of <skin>): the monkey bodyguards
     public string First { get { int i = name.IndexOf(' '); return i > 0 ? name.Substring(0, i) : name; } }
     public bool Alive => ped && !ped.Dead; public bool Close => friend || partner || dating;
 }

@@ -75,7 +75,8 @@ public static class Oddities
     public static float Weight { get; private set; } = 1; public static float Leap { get; private set; } = 1; public static float FallSafe { get; private set; }
     static bool cloaked, decoy, jam; static float jamT; static bool jamBlind; public static float boxFloat; public static float itch; public static bool jet; public static bool Thrust { get; private set; }
     public static bool Hidden => cloaked || decoy; public static Vector3? Decoy => decoy ? OddHolo.At : (Vector3?)null;
-    static void Numbers() { bool low = On("boots") != null || boxFloat > 0; Weight = low ? .22f : 1; Leap = low ? 1.3f : 1; FallSafe = low ? 60 : jet ? 24 : 0; cloaked = On("cloak") != null; decoy = On("holo") != null && OddHolo.Alive; jam = On("jammer") != null; }
+    public static float moonJump; public static void MoonJump(float t) { moonJump = t; Numbers(); }      // the MOONJUMP cheat (EasterEggs): seconds of low gravity left
+    static void Numbers() { bool low = On("boots") != null || boxFloat > 0 || moonJump > 0; Weight = low ? .22f : 1; Leap = low ? 1.3f : 1; FallSafe = low ? 60 : jet ? 24 : 0; cloaked = On("cloak") != null; decoy = On("holo") != null && OddHolo.Alive; jam = On("jammer") != null; }
     // nobody can report where you are
     public static bool Blind { get { if (cloaked || decoy) return true; if (!jam) return false; if (Time.time > jamT) { jamT = Time.time + .3f; jamBlind = true; var p = G.PlayerPos; foreach (var c in G.cops) if (c && !c.Dead && (c.transform.position - p).sqrMagnitude < 15 * 15) jamBlind = false; foreach (var c in G.police) if (c && !c.dead && (c.transform.position - p).sqrMagnitude < 13 * 13) jamBlind = false; } return jamBlind; } }
     public static float Heat(float h) => cloaked ? 0 : jam ? h * .5f : h;

@@ -218,7 +218,7 @@ public static class VegasBuilder
             var m = AssetDatabase.LoadAssetAtPath<Material>($"{GEN}/{name}.mat"); if (!m) { m = new Material(sh); AssetDatabase.CreateAsset(m, $"{GEN}/{name}.mat"); } else m.shader = sh;
             EditorUtility.SetDirty(m); return m;
         }
-        Material mJet = Own("M_Jet", "Vegas/Jet"), mSky = Own("M_Sky", "Vegas/Sky"), mSkyLut = Own("M_SkyLut", "Hidden/Vegas/SkyLut"), mKitBake = Own("M_KitBake", "Hidden/Vegas/KitBake");
+        Material mIsland = Own("M_Island", "Vegas/Island"), mLiquid = Own("M_Liquid", "Vegas/Liquid"), mScreen = Own("M_Screen", "Vegas/PrivacyScreen"), mJet = Own("M_Jet", "Vegas/Jet"), mSky = Own("M_Sky", "Vegas/Sky"), mSkyLut = Own("M_SkyLut", "Hidden/Vegas/SkyLut"), mKitBake = Own("M_KitBake", "Hidden/Vegas/KitBake");
         var tHair = Tpl("T_Hair", "Vegas/Hair", m => { m.SetFloat("_AlphaToMask", 1); m.SetVector("_SpecColor", new Vector4(1, .22f, .5f, 0)); m.SetFloat("_AlphaClip", 1); m.SetFloat("_Cutoff", .42f); m.SetFloat("_Cull", 0); m.SetFloat("_Smoothness", .42f); m.SetFloat("_Metallic", 0); },
                         "_ALPHATEST_ON");
         var tAdd = Tpl("T_Additive", "Universal Render Pipeline/Unlit", m => { m.SetFloat("_Surface", 1); m.SetFloat("_Blend", 2); m.SetColor("_BaseColor", new Color(1, 1, 1, .3f)); });
@@ -258,7 +258,7 @@ public static class VegasBuilder
         var g = new GameObject("Game").AddComponent<Game>();
         g.carSedan = Model("car_sedan"); g.carSport = Model("car_sport"); g.carSuv = Model("car_suv"); g.carPolice = Model("car_police"); g.carTaxi = Model("car_taxi");
         g.humans = new[] { Model("human_m"), Model("human_m2"), Model("human_f"), Model("human_f2") }; g.palm = Model("palm"); g.lamp = Model("lamp"); g.cactus = Model("cactus");
-        g.tKit = tKit; g.tKitGlass = tKitGlass; g.mKitBake = mKitBake; g.tLeaf = tLeaf; g.tBark = tBark; g.kitModels = Folder("kit"); g.propModels = Folder("props"); g.tPerson = tPerson; g.mCompose = mComp; g.tFacade2 = tFac2; g.tGround = tGround; g.mSky = mSky; g.mSkyLut = mSkyLut; g.mJet = mJet; g.mWater = mWater; g.tHair = tHair;
+        g.tKit = tKit; g.tKitGlass = tKitGlass; g.mKitBake = mKitBake; g.tLeaf = tLeaf; g.tBark = tBark; g.kitModels = Folder("kit"); g.propModels = Folder("props"); g.tPerson = tPerson; g.mCompose = mComp; g.tFacade2 = tFac2; g.tGround = tGround; g.mSky = mSky; g.mSkyLut = mSkyLut; g.mJet = mJet; g.mIsland = mIsland; g.mLiquid = mLiquid; g.mScreen = mScreen; g.mWater = mWater; g.tHair = tHair;
         g.tLit = tLit; g.tLitNormal = tLitN; g.tLitEmissive = tEm; g.tFacade = tFac; g.tGlass = tGlass; g.tLitDouble = tDouble; g.tPaint = tPaint; g.tUnlit = tUnlit; g.tAdditive = tAdd;
         g.sun = sun; g.volume = vol; g.cam = cam;
         g.tPartLit = tPL; g.tPartAdd = tPA; g.tPartAlpha = tPU; g.mDecal = mDecal;

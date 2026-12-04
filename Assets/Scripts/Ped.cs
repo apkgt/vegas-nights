@@ -67,7 +67,7 @@ public partial class Ped : MonoBehaviour
     }
     public void Restyle(MotionStyle to) { body.SetStyle(to); speed = body.Likes; }
     public bool Boards => Boarding.Active(body); internal void Wait() { pace = 0; go = 0; }
-    void Habits() { if (cop || uniform != 0) return; float r = Random.value; habit = r < .14f ? Habit.Text : r < .25f ? Habit.Bag : r < .33f ? Habit.Cup : Habit.None; social = Random.value < .45f; habitT = Random.Range(0f, 9f); texting = Random.value < .6f; }
+    void Habits() { if (cop || uniform != 0) return; float r = Random.value; habit = r < .14f ? Habit.Text : r < .25f ? Habit.Bag : r < .36f ? Habit.Cup : Habit.None; if (habit == Habit.Cup && body && Random.value < .45f) BodyPose.On(body).bottle = true; social = Random.value < .45f; habitT = Random.Range(0f, 9f); texting = Random.value < .6f; }
     void Pair(Ped o) { if (buddy || o.buddy || o == this) return; buddy = o; o.buddy = this; leads = false; o.leads = true; sideT = o.lane > 0 ? -1 : 1; }
     void Part() { var o = buddy; buddy = null; if (o && o.buddy == this) o.buddy = null; }
     // the phone, the bag or the cup they carry; put away for anything that matters
@@ -225,7 +225,7 @@ public partial class Ped : MonoBehaviour
     }
     public void Shot(float dmg, Vector3 at, Vector3 d, Transform bone, bool byPlayer, bool head)
     {
-        if (st == State.Dead) return; if (st == State.Held) dmg *= .6f; bool torso = bone && (bone.name == "chest" || bone.name == "hips");
+        if (st == State.Dead) return; if (st == State.Held) dmg *= .6f; if (wild && !byPlayer) dmg *= .4f; bool torso = bone && (bone.name == "chest" || bone.name == "hips");
         if (torso && unit >= Unit.Swat) dmg *= .5f; if (head && unit >= Unit.Swat) dmg *= .6f;
         gDmg = dmg; gBone = bone; gHead = head; gDir = d; gBlast = 0; hp -= dmg; Harmed(dmg, byPlayer, byPlayer ? null : firing); if (hp > 0 && Random.value < .7f) Places.Scream(this, true); body.Hit(d, Mathf.Clamp(dmg / 22f, .5f, 1.7f), head ? 1 : bone && (bone.name == "hips" || bone.name.StartsWith("thigh") || bone.name.StartsWith("shin")) ? .1f : .7f); var imp = d * Mathf.Min(140, dmg * 1.9f);
         if (hp <= 0) Die(st == State.Panic || st == State.Cop ? transform.forward * 1.5f : Vector3.zero, Vector3.zero, at, imp, byPlayer);
@@ -238,7 +238,7 @@ public partial class Ped : MonoBehaviour
     }
     public void Blast(float power, Vector3 from, Vector3 vel, bool byPlayer)
     {
-        gBlast = power; gFrom = from; hp -= power; Harmed(power, byPlayer, null); Fx.Green = Alien; Fx.Blood(transform.position + Vector3.up, vel.normalized, 1.2f, body.Bone("chest")); Fx.Green = false;
+        if (wild && !byPlayer) power *= .4f; gBlast = power; gFrom = from; hp -= power; Harmed(power, byPlayer, null); Fx.Green = Alien; Fx.Blood(transform.position + Vector3.up, vel.normalized, 1.2f, body.Bone("chest")); Fx.Green = false;
         if (hp <= 0) Die(vel, Random.insideUnitSphere * 8, transform.position + Vector3.up, Vector3.zero, byPlayer); else Knock(vel, Random.insideUnitSphere * 5);
         if (byPlayer && Game.I) Game.I.OnPedShot(this, hp <= 0);
     }

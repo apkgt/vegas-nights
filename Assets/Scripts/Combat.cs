@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum Gun { Fists, Pistol, Smg, Shotgun, Rifle, Launcher, Grenade, Plasma, Revolver, Sniper, Minigun, Mgl, Flamer, Sticky, Rail, Emp, Freeze, Orbital, Vapor, Gravity, Singularity }
+public enum Gun { Fists, Pistol, Smg, Shotgun, Rifle, Launcher, Grenade, Plasma, Revolver, Sniper, Minigun, Mgl, Flamer, Sticky, Rail, Emp, Freeze, Orbital, Vapor, Gravity, Singularity, BananaMinigun, BananaGlock }
 // how a trigger works: one shot or a burst; barrels that spin up; a stream; something that has to charge; held on a spot; something that is grabbed
 public enum GunStyle { Plain, Spin, Stream, Charge, Paint, Grab }
 
@@ -13,7 +13,7 @@ public class GunDef
 // Weapon data, hitscan ballistics with body-part hits, explosions and projectiles.
 public static class Combat
 {
-    public const int COUNT = 21; public static readonly GunDef[] DEFS = new GunDef[COUNT];
+    public const int COUNT = 23; public static readonly GunDef[] DEFS = new GunDef[COUNT];
     static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>(); static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
     static Game G => Game.I;
     public static GunDef Def(Gun g) => DEFS[(int)g];
@@ -45,6 +45,9 @@ public static class Combat
         DEFS[18] = new GunDef { name = "Ashmaker", model = "wpn_vapor", dmg = 95, rpm = 150, spread = .9f, aimSpread = .15f, kick = 1.5f, reload = 2.1f, mag = 12, price = 70000, pack = 24, packPrice = 700, snd = Sfx.ShotPlasma, pitch = .62f, longGun = true, butt = .244f, blade = 28, lift = .03f, range = 260, hear = 300, group = 8, glow = new Color(1f, .45f, .95f) };
         DEFS[19] = new GunDef { name = "Tidehand", model = "wpn_gravity", dmg = 0, rpm = 60, spread = .2f, aimSpread = .05f, kick = .8f, reload = 2.4f, mag = 100, price = 55000, pack = 200, packPrice = 400, longGun = true, hip = true, range = 26, hear = 80, group = 8, style = GunStyle.Grab, rate = 6, energy = true, glow = new Color(.55f, .45f, 1f) };
         DEFS[20] = new GunDef { name = "Little Hole", model = "wpn_singularity", dmg = 0, rpm = 55, mag = 1, price = 8000, pack = 1, packPrice = 8000, group = 7, thrown = true, glow = new Color(.7f, .4f, 1f) };
+        // ---- the secret monkey shop (Monkeys.cs)
+        DEFS[21] = new GunDef { name = "Banana Minigun", model = "wpn_banana_minigun", dmg = 19, rpm = 2400, spread = 2.6f, aimSpread = 1.5f, kick = .2f, reload = 4.2f, mag = 240, price = 18000, pack = 480, packPrice = 500, snd = Sfx.ShotSmg, pitch = 1.35f, auto = true, longGun = true, hip = true, range = 240, muzzle = 1.2f, hear = 480, group = 3, style = GunStyle.Spin, charge = .7f, walk = .66f };
+        DEFS[22] = new GunDef { name = "Explosive Banana Glock", model = "wpn_banana_glock", dmg = 0, rpm = 230, spread = 1.4f, aimSpread = .35f, kick = 1.6f, reload = 1.5f, mag = 12, price = 9500, pack = 36, packPrice = 600, snd = Sfx.ShotPistol, pitch = 1.3f, muzzle = .9f, hear = 320, range = 150, group = 2, oneHand = true };
         for (int i = 0; i < COUNT; i++) DEFS[i].id = (Gun)i;
     }
 
@@ -96,6 +99,7 @@ public static class Combat
             go = Object.Instantiate(pf);
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>()) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) { string mn = ms[i] ? ms[i].name : ""; ms[i] = Mat(mn.StartsWith("UfoGlow") && name == "wpn_vapor" ? "GlowPink" : mn.StartsWith("UfoGlow") && name != "wpn_plasma" && name.StartsWith("wpn_") ? "GlowViolet" : mn); } r.sharedMaterials = ms; }
         }
+        else if (go = Bananas.Make(name)) { }
         else { go = new GameObject(name); var mb = new MB(); mb.BoxC(new Vector3(0, .03f, .12f), new Vector3(.035f, .06f, .36f)); mb.Build("stub", Mat("GunMetal"), go.transform, false); }
         // Blender models point along -Z after import: wrap so the barrel points along +Z
         var wrap = new GameObject(name); go.transform.SetParent(wrap.transform, false); if (pf) go.transform.localRotation = Quaternion.Euler(0, 180, 0) * go.transform.localRotation;
@@ -212,6 +216,7 @@ public static class Combat
     // A whole trigger pull from a muzzle.
     public static void Fire(GunDef g, Vector3 muzzle, Vector3 dir, float spreadDeg, float dmgMul, object shooter, Car own, bool byPlayer)
     {
+        if (g.id == Gun.BananaGlock) { Fx.Muzzle(muzzle, dir, g.muzzle); Sfx.At(g.snd, muzzle, .85f, Random.Range(1.25f, 1.4f), g.hear); Shell40.Launch(muzzle, Spread(dir, spreadDeg), byPlayer, shooter, own, "prop_banana", 1.25f, 74); if (byPlayer) G.ShotHeard(muzzle); return; }
         if (g.id == Gun.Vapor) { Exotic.Vapor(muzzle, Spread(dir, spreadDeg), g, shooter, own, byPlayer); return; } if (g.id == Gun.Mgl) { Fx.Muzzle(muzzle, dir, g.muzzle); Sfx.At(Sfx.AirPop ? Sfx.AirPop : g.snd, muzzle, .9f, Random.Range(.62f, .7f), g.hear); Shell40.Launch(muzzle, Spread(dir, spreadDeg), byPlayer, shooter, own); if (byPlayer) G.ShotHeard(muzzle); return; }
         bool hush = byPlayer && GunMods.Silenced(g), spin = g.style == GunStyle.Spin; if (!g.plasma) Fx.Muzzle(muzzle, dir, hush ? g.muzzle * .22f : g.muzzle); if (!(spin && byPlayer)) Sfx.At(hush ? Sfx.Punch : g.snd, muzzle, hush ? .5f : byPlayer ? .8f : .75f, (hush ? 1.7f : g.pitch) * Random.Range(.95f, 1.05f), hush ? 40 : g.hear); if (byPlayer && (g.id == Gun.Revolver || g.id == Gun.Sniper)) Sfx.At(Sfx.ShotShotgun, muzzle, g.id == Gun.Sniper ? .75f : .4f, g.id == Gun.Sniper ? .62f : 1.1f, g.hear); push = byPlayer ? g.push : 0;
         if (g.plasma) { Plasma.Fire(muzzle, Spread(dir, spreadDeg), g.dmg * dmgMul, shooter, own, byPlayer); if (byPlayer) { Online.Threw(3, muzzle, dir * 110); G.ShotHeard(muzzle); } return; }
@@ -219,7 +224,7 @@ public static class Combat
         for (int i = 0; i < g.pellets; i++)
         {
             var d = Spread(dir, spreadDeg); var end = g.pierce > 0 ? Through(muzzle, d, g.range, g.dmg * dmgMul, g.pierce, false, shooter, own, byPlayer) : Bullet(muzzle, d, g.range, g.dmg * dmgMul, shooter, own, byPlayer);
-            if (byPlayer) Online.Pellet(g, muzzle, end); if (i < 2 && (g.pellets == 1 ? Random.value < (spin ? .45f : .6f) : true)) Fx.Tracer(muzzle, end);
+            if (byPlayer) Online.Pellet(g, muzzle, end); if (g.id == Gun.BananaMinigun && i == 0 && Random.value < .55f) Bananas.Fly(muzzle, end); if (i < 2 && (g.pellets == 1 ? Random.value < (spin ? .45f : .6f) : true)) Fx.Tracer(muzzle, end);
         }
         push = 0;
         if (!hush) Ped.Loud(muzzle, 55); if (hush) G.QuietShot(muzzle); else if (byPlayer) G.ShotHeard(muzzle); else G.PanicAround(muzzle, 30);
@@ -392,7 +397,7 @@ public class Armed : MonoBehaviour
         // left hand: under the fore-end for long guns, around the right hand for a pistol; works the weapon while reloading
         var mt = model.transform; var lp = left.position; Vector3 gF = mt.forward, gR = mt.right, gU = mt.up; Quaternion lr; float wl = def.longGun ? w : Mathf.Max(A, Mathf.Max(rel, Ease(readyW))); if (pumpT > 0 && !loading) lp -= gF * (Bump(.72f - pumpT, .30f, .62f) * .085f);
         bool showMag = false; if (loading) lp = Reload(u01, rel, lp, mt, gF, gR, gU, cp, bodyF, bR, bU, out showMag);
-        if (gun == Gun.Minigun) lr = Quaternion.LookRotation((gR * .92f - gU * .15f + gF * .25f).normalized, (-gU * .9f + gR * .2f).normalized); else if (def.longGun) lr = Quaternion.LookRotation((gR * .72f + gF * .5f + gU * .12f).normalized, (gU * .85f + gR * .35f).normalized); else lr = Quaternion.LookRotation((gF * .72f - gU * .42f + gR * .35f).normalized, gR);
+        if (gun == Gun.Minigun || gun == Gun.BananaMinigun) lr = Quaternion.LookRotation((gR * .92f - gU * .15f + gF * .25f).normalized, (-gU * .9f + gR * .2f).normalized); else if (def.longGun) lr = Quaternion.LookRotation((gR * .72f + gF * .5f + gU * .12f).normalized, (gU * .85f + gR * .35f).normalized); else lr = Quaternion.LookRotation((gF * .72f - gU * .42f + gR * .35f).normalized, gR);
         if (drawT > 0) wl *= 1 - Ease(Mathf.Clamp01(drawT / .3f)); var lHand = lr * Quaternion.Inverse(gripRotL); var lw = lp - lHand * Vector3.Scale(gripPosL, haL.lossyScale);
         if (def.longGun && !loading) lw = Along(lw, lw + (mt.position + gF * .07f - left.position) * .999f, upL.position, (Vector3.Distance(upL.position, foL.position) + Vector3.Distance(foL.position, haL.position)) * .95f); IK(upL, foL, haL, lw, Vector3.down - side * .5f, wl); haL.rotation = Quaternion.Slerp(haL.rotation, lHand, wl); Magazine(showMag, lp, mt, gU, gF);
     }

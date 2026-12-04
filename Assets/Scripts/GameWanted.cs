@@ -167,10 +167,10 @@ public partial class Game
         if (wanted > 0) { if (copNear) AddHeat(.6f); } else if (!Crime.Excused(at) && Witness(at, 75)) AddHeat(3.4f, "SHOTS FIRED");
     }
     public void Hostage(Ped p) { PanicAround(p.transform.position, 26); AddHeat(p.cop ? 20 : 10, p.cop ? "OFFICER TAKEN HOSTAGE" : "HOSTAGE TAKEN"); }
-    public void OnPedShot(Ped p, bool died) { hud.HitMark(died); if (p.unit == Ped.Unit.Alien) return; if (Crime.Fair(p)) { Crime.Struck(p, died); return; } if (!died) AddHeat(p.cop ? 10 : 6, p.cop ? "SHOOTING AT AN OFFICER" : "ASSAULT"); }
+    public void OnPedShot(Ped p, bool died) { hud.HitMark(died); if (p.unit == Ped.Unit.Alien || p.wild) return; if (Crime.Fair(p)) { Crime.Struck(p, died); return; } if (!died) AddHeat(p.cop ? 10 : 6, p.cop ? "SHOOTING AT AN OFFICER" : "ASSAULT"); }
     public void OnPedKilled(Ped p, bool byPlayer)
     {
-        if (p.unit == Ped.Unit.Alien) { Aliens.OnKilled(p, byPlayer); return; } if (p.cop) cops.Remove(p); PanicAround(p.transform.position, 30); if (!byPlayer) return; kills++; if (Crime.Fair(p)) { Crime.Struck(p, true); return; } if (p.cop) copKills++;
+        if (p.unit == Ped.Unit.Alien) { Aliens.OnKilled(p, byPlayer); return; } if (p.cop) cops.Remove(p); PanicAround(p.transform.position, 30); if (!byPlayer) return; kills++; if (p.wild) return; if (Crime.Fair(p)) { Crime.Struck(p, true); return; } if (p.cop) copKills++;
         AddHeat(p.unit == Ped.Unit.Soldier ? 26 : p.unit == Ped.Unit.Swat ? 24 : p.unit == Ped.Unit.Patrol && p.cop ? 22 : 12, p.cop ? "OFFICER DOWN" : "MURDER");
     }
     float carShotT; public void OnCarShot(Car c) { hud.HitMark(false, true); if (Time.time < carShotT) return; carShotT = Time.time + .5f; if (c.police || c.Military) AddHeat(4, "SHOOTING AT AN OFFICER"); else if (c.driver && !c.driverDead) AddHeat(2); }

@@ -1210,7 +1210,7 @@ public static partial class World
     {
         var p = new Vector3(x, 0, z); int e = NearestEdge(p, 20, false, 9, out _, out float d); return e >= 0 && d < edges[e].halfW;
     }
-    public static void Clamp(ref Vector3 p) { p.x = Mathf.Clamp(p.x, -BX - 600, BX + 600); p.z = Mathf.Clamp(p.z, -BZ - 600, BZ + 600); }
+    public static void Clamp(ref Vector3 p) { if (Island) { p.x = Mathf.Clamp(p.x, -6300, 4800); p.z = Mathf.Clamp(p.z, -7800, 5950); return; } p.x = Mathf.Clamp(p.x, -BX - 600, BX + 600); p.z = Mathf.Clamp(p.z, -BZ - 600, BZ + 600); }
     static float StripX(float z)
     {
         if (stripLine.Count == 0) return 0; int lo = 0, hi = stripLine.Count - 1;

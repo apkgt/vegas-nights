@@ -8,6 +8,7 @@ using Random = UnityEngine.Random;
 public class Actor : MonoBehaviour
 {
     public static readonly List<Actor> all = new List<Actor>(); void OnEnable() { all.Add(this); } void OnDisable() { all.Remove(this); }
+    public static Actor MakeCustom(string who, string file, Vector3 pos, float yaw, string skin = null, bool shades = false) { if (Physics.Raycast(pos + Vector3.up * 3, Vector3.down, out var h, 9, Game.GroundMask, QueryTriggerInteraction.Ignore)) pos.y = h.point.y; var b = HumanBody.CreateCustom(file, pos, yaw, skin, shades); if (!b) return null; Game.SetLayer(b.gameObject, Game.LPed); var a = b.gameObject.AddComponent<Actor>(); a.body = b; a.who = who; a.headT = b.Bone("head"); a.neckT = b.Bone("neck"); b.Play("Idle", 0); return a; }
     public HumanBody body; public string who; Vector3? goal; float sp = 1.4f; Car seat; Transform headT, neckT; public bool lookAtPlayer = true; static Game G => Game.I;
     public static Actor Make(string who, bool female, Outfit o, Vector3 pos, float yaw) { if (Physics.Raycast(pos + Vector3.up * 3, Vector3.down, out var h, 9, Game.GroundMask, QueryTriggerInteraction.Ignore)) pos.y = h.point.y; var b = HumanBody.Create(female, o, pos, yaw); Game.SetLayer(b.gameObject, Game.LPed); var a = b.gameObject.AddComponent<Actor>(); a.body = b; a.who = who; a.headT = b.Bone("head"); a.neckT = b.Bone("neck"); b.Play("Idle", 0); return a; }
     public void WalkTo(Vector3 p, float speed = 1.4f) { goal = p; sp = speed; } public bool Walking => goal.HasValue;
@@ -22,7 +23,7 @@ public class Actor : MonoBehaviour
 
 // Story mode: twelve missions. The next one is offered by a phone call, starts at its marker, and is a list of steps; each step knows
 // its objective, its marker and when it is done. Dying or being arrested fails the mission and puts you back at the marker.
-public static class Story
+public static partial class Story
 {
     public class Step { public string text; public Func<Vector3?> at; public Action enter, exit; public Func<float, bool> tick; public Func<string> extra, fail; public float limit; }
     public class Mission { public string id, title, who, call, brief; public Func<Vector3> at; public int pay; public Action<List<Step>> build; }
@@ -34,16 +35,16 @@ public static class Story
     static bool Once(string e) => seen.Remove(e);
     static readonly Color YEL = new Color(1, .82f, .30f);
 
-    public static string SaveLine() { var d = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString("vegas.save.Story", "{}")); Define(); int m = d != null ? Mathf.Clamp(d.mission, 0, all.Count) : 0; return m >= all.Count ? "The story is finished. Roam as you like." : $"Mission {m + 1} of {all.Count}: {all[m].title}"; }
+    public static string SaveLine() { var d = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString("vegas.save.Story", "{}")); Define(); int m = d != null ? Mathf.Clamp(d.storyV < 2 ? 0 : d.mission, 0, all.Count) : 0; while (d != null && d.done != null && m < all.Count && d.done.Contains(all[m].id)) m++; return m >= all.Count ? "The story is finished. Roam as you like." : $"Mission {m + 1} of {all.Count}: {all[m].title}"; }
     public static void Reset() { if (On) Bus.on -= Heard; Clean(); On = false; cur = next = null; Objective = Extra = ""; Marker = null; called = false; seen.Clear(); if (pillar) pillar.SetActive(false); }
     public static void Begin()
     {
-        Define(); On = true; Bus.on += Heard; foreach (var c in CAST) if (Save.data.done.Contains("met." + c.id)) Meet(c.id, true); Offer(Save.data.mission == 0 ? 1.5f : 9f);
+        Define(); if (Save.data.storyV < 2) { Save.data.storyV = 2; Save.data.mission = 0; } On = true; Bus.on += Heard; foreach (var c in CAST) if (Save.data.done.Contains("met." + c.id)) Meet(c.id, true); Offer(Save.data.mission == 0 ? 1.5f : 9f);
     }
-    static void Offer(float wait) { next = Save.data.mission < all.Count ? all[Save.data.mission] : null; called = false; waitT = wait; if (next == null) { On = true; Objective = ""; } }
+    static void Offer(float wait) { while (Save.data.mission < all.Count && Save.data.done.Contains(all[Save.data.mission].id)) Save.data.mission++; next = Save.data.mission < all.Count ? all[Save.data.mission] : null; called = false; waitT = wait; if (next == null) { On = true; Objective = ""; } }
 
     // ------------------------------------------------------------------ people
-    public class Person { public string id, name; public bool female; public Color color; public Func<Outfit> look; }
+    public class Person { public string id, name; public bool female; public Color color; public Func<Outfit> look; public string model, skin; public bool shades; }
     static Outfit O(string skin, string shirt, string pants, string hair, int style) { var o = Outfit.Random(); Color C(string h) => Outfit.Hex(h); o.skin = C(skin); o.shirt = C(shirt); o.pants = C(pants); o.hair = C(hair); o.style = style; o.pooled = false; return o; }
     public static readonly Person[] CAST = {
         new Person { id = "mari", name = "Mari Quintero", female = true, color = new Color(1f, .6f, .2f), look = () => O("a06741", "2f3e46", "2b3a55", "1a1110", 2) },
@@ -51,13 +52,15 @@ public static class Story
         new Person { id = "vivian", name = "Vivian Cross", female = true, color = new Color(.85f, .25f, .45f), look = () => O("c48e6b", "9b2226", "1b1b1e", "0e0c0b", 3) },
         new Person { id = "boyd", name = "Detective Boyd", color = new Color(.35f, .5f, .95f), look = () => O("bb8260", "cfd2b4", "283618", "9a9a9a", 0) },
         new Person { id = "ines", name = "Dr. Ines Okafor", female = true, color = new Color(.4f, .9f, .7f), look = () => O("523322", "dcdcd8", "41587a", "0e0c0b", 2) },
-        new Person { id = "gil", name = "Gil Marsh", color = new Color(.6f, .6f, .6f), look = () => O("b07650", "d4a373", "6b705c", "4e2a1a", 1) } };
+        new Person { id = "gil", name = "Gil Marsh", color = new Color(.6f, .6f, .6f), look = () => O("b07650", "d4a373", "6b705c", "4e2a1a", 1) },
+        new Person { id = "pete", name = "Party Pete", color = new Color(1f, .45f, .75f), look = () => O("e0a98a", "1d2d5a", "8a6a44", "dddddd", 0), model = "pete" },
+        new Person { id = "bongo", name = "Bongo", color = new Color(.85f, .6f, .35f), look = () => O("6b4a2e", "111111", "111111", "2a1a10", 0), model = "monkey", shades = true } };
     static Person P(string id) => Array.Find(CAST, c => c.id == id);
     // whose face says this line (null: nobody you can see)
     public static HumanBody Face(string who) { if (string.IsNullOrEmpty(who)) return null; foreach (var x in Actor.all) if (x && x.body) { var c = P(x.who) ?? Array.Find(CAST, q => q.name == x.who); if (x.who == who || c != null && (c.name == who || c.name.StartsWith(who))) return x.body; } return null; }
     public static Contact Meet(string id, bool quiet = false) { var p = P(id); var c = Contacts.Add(new Contact { id = "story." + id, name = p.name, kind = "story", female = p.female, color = p.color, relation = 30 }); if (c.onCall == null) c.onCall = x => H.Say(p.name, CallLine(id)); if (!Save.data.done.Contains("met." + id)) Save.data.done.Add("met." + id); return c; }
-    static string CallLine(string id) => cur != null ? "Not now. Finish what you are doing." : id == "mari" ? "I'm under a truck. Come by the garage if you need anything." : id == "theo" ? "Meter's running, talk fast. No? Then later." : id == "ines" ? "The readings are getting stronger. Keep your eyes on the sky." : "You have reached somebody who is busy.";
-    static Actor Stand(string id, Vector3 at, float yaw) { var p = P(id); var a = Actor.Make(p.name, p.female, p.look(), at, yaw); objs.Add(a.gameObject); return a; }
+    static string CallLine(string id) => cur != null ? "Not now. Finish what you are doing." : id == "mari" ? "I'm under a truck. Come by the garage if you need anything." : id == "theo" ? "Meter's running, talk fast. No? Then later." : id == "ines" ? "The readings are getting stronger. Keep your eyes on the sky." : id == "pete" ? "Pete's party line! Leave a message after the... *burp*" : id == "bongo" ? "Ooh ooh. Bongo is eating a banana. Call back after banana." : "You have reached somebody who is busy.";
+    static Actor Stand(string id, Vector3 at, float yaw) { var p = P(id); var a = (p.model != null ? Actor.MakeCustom(p.name, p.model, at, yaw, p.skin, p.shades) : null) ?? Actor.Make(p.name, p.female, p.look(), at, yaw); objs.Add(a.gameObject); return a; }
     static T Keep<T>(T o) where T : Object { objs.Add(o); return o; }
     static void Clean()
     {
@@ -85,7 +88,7 @@ public static class Story
     }
     static void Passed()
     {
-        var m = cur; cur = null; Clean(); Hide(); Gps.Clear(); G.money += m.pay; H.Big("MISSION PASSED", new Color(.55f, 1, .6f), 3.6f); if (m.pay > 0) H.Toast($"+${m.pay:N0}", new Color(.5f, 1, .6f)); Sfx.Play(Sfx.Jackpot, .8f); if (!Save.data.done.Contains(m.id)) Save.data.done.Add(m.id); Save.data.mission = all.IndexOf(m) + 1; Bus.Emit("mission.done", m.id); Save.Write(); Offer(14); if (Save.data.mission >= all.Count) Credits();
+        var m = cur; cur = null; Clean(); Hide(); Gps.Clear(); G.money += m.pay; H.Big("MISSION PASSED", new Color(.55f, 1, .6f), 3.6f); if (m.pay > 0) H.Toast($"+${m.pay:N0}", new Color(.5f, 1, .6f)); Sfx.Play(Sfx.Jackpot, .8f); if (!Save.data.done.Contains(m.id)) Save.data.done.Add(m.id); Save.data.mission = all.IndexOf(m) + 1; Bus.Emit("mission.done", m.id); Save.Write(); Offer(14); if (m.id == "here") Credits();
     }
     static void Fail(string why) { var m = cur; cur = null; Clean(); Hide(); Gps.Clear(); H.Big("MISSION FAILED", new Color(1, .35f, .35f), 3.4f); H.Toast(why, new Color(1, .6f, .55f)); next = m; called = true; }
     public static void Abort(string why) { if (cur != null) Fail(why); } public static void Retry() { if (cur == null) return; var m = cur; cur = null; Clean(); Start(m); }
@@ -193,5 +196,6 @@ public static class Story
         {
             bool won = false; s.Add(new Step { text = "", enter = () => { G.player.Give(Gun.Launcher, 14); G.player.Give(Gun.Rifle, 200); G.armor = 100; G.SetStars(6); }, tick = dt => stepT > 1 }); s.Add(new Step { text = "Destroy the mothership", at = () => null, tick = dt => { if (Aliens.ship && Aliens.ship.dying) won = true; if (seen.Contains("aliens.end") && won) return true; return won && !Aliens.Active; }, fail = () => !Aliens.Active && !won && stepT > 3 ? "They found somebody else. Try again" : null, extra = () => Aliens.ship ? $"Hull {Mathf.CeilToInt(Aliens.ship.Hull * 100)} %" : "" }); s.Add(new Step { tick = dt => stepT > 5 }); s.Add(Say(("mari", "Is it raining metal? Why is it raining metal?"), ("theo", "Five stars. Would not ride again."), ("ines", "They will know now that somebody lives here. And that he drives like that."), ("Rafe", "Who wants breakfast?")));
         });
+        Extras();
     }
 }

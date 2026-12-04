@@ -5,7 +5,7 @@ using UnityEngine;
 // and being the same person again later (the look comes from a number and an outfit).
 public partial class Ped
 {
-    public Person who; public Mind mind; public bool foe; public int lookSeed, lookStyle = -1, uniform; public static Ped firing;
+    public Person who; public Mind mind; public bool foe, wild; public int lookSeed, lookStyle = -1, uniform; public static Ped firing;
     public Car rideCar; public int rideSeat; public Ped hurtBy; public bool hurtByPlayer; float hurtAt = -999; public float HurtAgo => Time.time - hurtAt; public float pace; internal float noticeT; internal int harms, scares; int rounds;
     public bool Led => mind != null && (st == State.Lead || st == State.Ride); public bool Essential => who != null && who.essential; public bool Down => st == State.Knocked || st == State.GetUp || st == State.Dead;
     // an ordinary passer-by on the sidewalk who can be spoken to
@@ -20,6 +20,7 @@ public partial class Ped
     static HumanBody Make(bool female, Outfit o, Vector3 pos, float yaw, int seed) { var keep = Random.state; Random.InitState(seed); var h = HumanBody.Create(female, o, pos, yaw); Random.state = keep; return h; }
     public static Ped SpawnPerson(Person q, Vector3 pos, float yaw)
     {
+        if (!string.IsNullOrEmpty(q.model)) { var hc = HumanBody.CreateCustom(q.model, pos, yaw, q.skin, q.shades); if (hc) { var pc = hc.gameObject.AddComponent<Ped>(); pc.body = hc; pc.Setup(); pc.speed = hc.Likes; pc.who = q; q.ped = pc; pc.mind = new Mind(pc); pc.st = State.Lead; return pc; } }
         var o = q.look; o.pooled = true; o.cop = false; o.unit = 0; o.style = q.style; var h = Make(q.female, o, pos, yaw, q.seed);
         var pd = h.gameObject.AddComponent<Ped>(); pd.body = h; pd.Dress(q); pd.lookSeed = q.seed; pd.lookStyle = q.style; pd.Setup(); pd.speed = h.Likes; pd.who = q; q.ped = pd; pd.mind = new Mind(pd); pd.st = State.Lead; return pd;
     }
@@ -129,7 +130,7 @@ public partial class Ped
     // would this shot go through somebody on our own side?
     bool Unsafe(Vector3 m, Vector3 at)
     {
-        if (cop) return false; var G = Game.I; var d = at - m; float L = d.magnitude; if (L < .5f) return false; d /= L; if (!foe && Ahead(m, d, L, G.PlayerPos + Vector3.up * (G.player.InCar ? .8f : 1.1f))) return true;
+        if (cop || wild) return false; var G = Game.I; var d = at - m; float L = d.magnitude; if (L < .5f) return false; d /= L; if (!foe && Ahead(m, d, L, G.PlayerPos + Vector3.up * (G.player.InCar ? .8f : 1.1f))) return true;
         foreach (var q in all) if (q && q != this && !q.Dead && q.mind != null && q.foe == foe && q.st != State.Ride && Ahead(m, d, L, q.Chest)) return true; return false;
     }
     public bool ShootAt(Vector3 at, float spread, float dmg, float dt, Car own = null)
@@ -138,7 +139,7 @@ public partial class Ped
         if (Unsafe(m, at)) { shotT = .2f; return false; }
         firing = this; Combat.Fire(g, m, (at + Vector3.up * Random.Range(-.22f, .22f) - m).normalized, g.pellets > 1 ? Mathf.Max(spread, 3.2f) : spread, dmg, this, own, false); firing = null; armed.Kick(g.kick);
         if (++rounds >= Mathf.Max(6, g.mag)) { rounds = 0; armed.reloadT = g.reload; shotT = g.reload + .25f; Sfx.At(g.longGun && gun != Gun.Smg ? Sfx.ReloadRifle : Sfx.Reload, m, .6f, 1, 30); }
-        else if (g.auto) { if (burst <= 0) burst = Random.Range(3, 6); burst--; shotT = burst > 0 ? 60f / g.rpm : Random.Range(.6f, 1.3f); } else shotT = gun == Gun.Shotgun ? Random.Range(1.1f, 1.7f) : Random.Range(.4f, .9f);
+        else if (g.auto) { if (burst <= 0) burst = wild ? Random.Range(9, 18) : Random.Range(3, 6); burst--; shotT = burst > 0 ? 60f / g.rpm : wild ? Random.Range(.25f, .55f) : Random.Range(.6f, 1.3f); } else shotT = gun == Gun.Launcher && wild ? Random.Range(1.9f, 2.9f) : gun == Gun.Shotgun ? Random.Range(wild ? .7f : 1.1f, wild ? 1.1f : 1.7f) : Random.Range(.4f, .9f);
         return true;
     }
     // Officers and visitors also fight the player's friends who shoot at them: whoever is closer, or whoever hit them last.
@@ -319,8 +320,8 @@ public class Mind
     }
     void FightTick(float dt)
     {
-        retargetT -= dt; if (retargetT <= 0) { retargetT = .4f; Friends.Retarget(this); if (p.mind != this || job != Job.Fight) return; }
-        bool none = vsPlayer ? G.busy : !target || target.Dead; if (none) { calmT += dt; if (p.armed) p.armed.aiming = false; p.body.crouch = false; p.Halt(); if (calmT > calm) Friends.FightOver(p); return; } calmT = 0; Aim(out var tp, out var chest, out float ts);
+        retargetT -= dt; if (retargetT <= 0 && !p.wild) { retargetT = .4f; Friends.Retarget(this); if (p.mind != this || job != Job.Fight) return; }
+        bool none = vsPlayer ? G.busy : !target || target.Dead; if (none) { calmT += dt; if (p.armed) p.armed.aiming = false; p.body.crouch = false; p.Halt(); if (calmT > calm && !p.wild) Friends.FightOver(p); return; } calmT = 0; Aim(out var tp, out var chest, out float ts);
         if (p.gun == Gun.Fists || !p.armed) Melee(tp, dt); else GunFight(tp, chest, ts, dt);
     }
     void Melee(Vector3 tp, float dt)
@@ -338,14 +339,14 @@ public class Mind
     {
         var pos = Pos; var v = Flat(tp - pos); float d = v.magnitude; var a = p.armed; a.aimPoint = chest; losT -= dt;
         if (losT <= 0) { losT = Random.Range(.15f, .28f); los = !(vsPlayer && Oddities.Hidden) && d < 75 && (!Physics.Linecast(pos + Vector3.up * 1.52f, chest, out var h, Game.GroundMask | 1 << Game.LCar, QueryTriggerInteraction.Ignore) || vsPlayer && G.player.InCar && h.collider.GetComponentInParent<Car>() == G.player.car); }
-        seen = los ? seen + dt : Mathf.Max(0, seen - dt * 2); coverCd -= dt; float spread = (p.foe ? 3f : 2.1f) + ts * .2f + (d > 30 ? .7f : 0), dmg = p.foe ? .26f : .62f;
+        seen = los ? seen + dt : Mathf.Max(0, seen - dt * 2); coverCd -= dt; float spread = p.wild ? 1.5f + ts * .12f + (d > 30 ? .5f : 0) : (p.foe ? 3f : 2.1f) + ts * .2f + (d > 30 ? .7f : 0), dmg = p.wild ? (vsPlayer ? .42f : 1.6f) : p.foe ? .26f : .62f;
         // into cover when hit or empty: behind a car, a wall, a planter; up again to shoot
         if (cover.HasValue)
         {
             coverT -= dt; float cd = Flat(cover.Value - pos).magnitude; if (cd > .6f && coverT > 0) { a.aiming = false; p.body.crouch = false; MoveTo(cover.Value, 4.8f, dt, .5f); return; }
             if (coverT > 0) { p.body.crouch = true; a.aiming = false; p.Strafe(Vector3.zero, 0, v, dt); return; } p.body.crouch = false; cover = null; coverCd = Random.Range(5f, 9f);
         }
-        if (coverCd <= 0 && d < 45 && (p.HurtAgo < .8f || a.reloadT > .8f) && FindCover(pos, chest, out var c)) { cover = c; coverT = Random.Range(2.6f, 4f); return; }
+        if (!p.wild && coverCd <= 0 && d < 45 && (p.HurtAgo < .8f || a.reloadT > .8f) && FindCover(pos, chest, out var c)) { cover = c; coverT = Random.Range(2.6f, 4f); return; }
         // friends stay near the player
         if (!p.foe && Friends.IsCrew(p) && Flat(G.PlayerPos - pos).magnitude > 26 && d > 12) { a.aiming = los; MoveTo(G.PlayerPos, 5.4f, dt, 8); return; }
         if (!los || d > 36) { a.aiming = false; MoveTo(tp, d > 18 ? 5.4f : 4.2f, dt, 2.5f); return; }
@@ -369,7 +370,7 @@ public class Mind
     }
     public void Hurt(float dmg, bool byPlayer, Ped by)
     {
-        if (p.Dead) return; if (job == Job.Confront && byPlayer) { Fight(null, true); return; } if (job == Job.Call || job == Job.Film || job == Job.Hands || job == Job.Talk || job == Job.Chat) { if (Talk.ped == p) Talk.Break(); if (p.mind != this) return; if (job != Job.Fight) { from = G.PlayerPos; Set(Job.Flee); span = 10; } } if (job == Job.Fight && byPlayer && p.foe) { vsPlayer = true; target = null; }
+        if (p.Dead) return; if (p.wild) { Rampage.Hurt(p, byPlayer, by); return; } if (job == Job.Confront && byPlayer) { Fight(null, true); return; } if (job == Job.Call || job == Job.Film || job == Job.Hands || job == Job.Talk || job == Job.Chat) { if (Talk.ped == p) Talk.Break(); if (p.mind != this) return; if (job != Job.Fight) { from = G.PlayerPos; Set(Job.Flee); span = 10; } } if (job == Job.Fight && byPlayer && p.foe) { vsPlayer = true; target = null; }
         Friends.LedHurt(p, dmg, byPlayer, by);
     }
     // shots or a crash close by

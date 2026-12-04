@@ -81,7 +81,7 @@ public static class Footsteps
     }
     static void Step(Walker w, Foot f, bool me, float dt)
     {
-        float y = f.t.position.y - w.b.transform.position.y; f.low = Mathf.Min(f.low + dt * .02f, y); if (!f.up) { if (y > f.low + .055f) f.up = true; return; } if (y > f.low + .022f || w.last > 0) return; f.up = false; w.last = .16f; var p = f.t.position; float sp = me ? G.player.Speed : w.b.GaitSpeed; if (sp < .3f) return; if (me) { Count++; Gore.Stepped(p, w.b.transform.forward); } bool crouch = w.b.crouch; bool soft = Mathf.Abs(p.x) > World.BX || Mathf.Abs(p.z) > World.BZ; float v = (crouch ? .07f : Mathf.Lerp(.16f, .42f, (sp - 1) / 5f)) * (me ? .8f : 1) * (w.b.alien ? 1.5f : 1); Sfx.At(soft ? Sfx.StepDirt : Sfx.Step, p, v, Random.Range(.9f, 1.1f) * (w.b.alien ? .72f : w.b.female ? 1.1f : 1), w.b.alien ? 34 : 20);
+        float y = f.t.position.y - w.b.transform.position.y; f.low = Mathf.Min(f.low + dt * .02f, y); if (!f.up) { if (y > f.low + .055f) f.up = true; return; } if (y > f.low + .022f || w.last > 0) return; f.up = false; w.last = .16f; var p = f.t.position; float sp = me ? G.player.Speed : w.b.GaitSpeed; if (sp < .3f) return; if (me) { Count++; Gore.Stepped(p, w.b.transform.forward); } Feet.Step(w.b, f.t == w.l.t, p, w.b.transform.forward, me, sp); bool crouch = w.b.crouch; bool soft = Mathf.Abs(p.x) > World.BX || Mathf.Abs(p.z) > World.BZ; float v = (crouch ? .07f : Mathf.Lerp(.16f, .42f, (sp - 1) / 5f)) * (me ? .8f : 1) * (w.b.alien ? 1.5f : 1); Sfx.At(soft ? Sfx.StepDirt : Sfx.Step, p, v, Random.Range(.9f, 1.1f) * (w.b.alien ? .72f : w.b.female ? 1.1f : 1), w.b.alien ? 34 : 20);
     }
 }
 

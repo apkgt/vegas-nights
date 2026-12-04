@@ -30,7 +30,7 @@ public static class Arsenal
     public static GameObject Model(Gun g, Transform parent) => Combat.Model(Combat.Def(g).model, parent);
 
     // ------------------------------------------------------------------ groups on the number keys
-    public static readonly Gun[][] GROUPS = { null, new[] { Gun.Fists }, new[] { Gun.Pistol, Gun.Revolver }, new[] { Gun.Smg, Gun.Minigun }, new[] { Gun.Shotgun, Gun.Flamer }, new[] { Gun.Rifle, Gun.Sniper }, new[] { Gun.Launcher, Gun.Mgl }, new[] { Gun.Grenade, Gun.Sticky, Gun.Singularity }, new[] { Gun.Plasma, Gun.Vapor, Gun.Gravity, Gun.Rail, Gun.Emp, Gun.Freeze, Gun.Orbital } }; static readonly Gun[] lastOf = new Gun[9];
+    public static readonly Gun[][] GROUPS = { null, new[] { Gun.Fists }, new[] { Gun.Pistol, Gun.Revolver, Gun.BananaGlock }, new[] { Gun.Smg, Gun.Minigun, Gun.BananaMinigun }, new[] { Gun.Shotgun, Gun.Flamer }, new[] { Gun.Rifle, Gun.Sniper }, new[] { Gun.Launcher, Gun.Mgl }, new[] { Gun.Grenade, Gun.Sticky, Gun.Singularity }, new[] { Gun.Plasma, Gun.Vapor, Gun.Gravity, Gun.Rail, Gun.Emp, Gun.Freeze, Gun.Orbital } }; static readonly Gun[] lastOf = new Gun[9];
     public static bool Usable(Player p, Gun g) => p.has[(int)g] && (!Combat.Def(g).thrown || p.ammo[(int)g] > 0 || g == Gun.Sticky && Limpet.Count > 0);
     public static Gun Next(Player p, int group)
     {

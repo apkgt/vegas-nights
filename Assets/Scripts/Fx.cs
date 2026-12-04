@@ -141,16 +141,23 @@ public static class Fx
             Decal(holes, h.point, n, Random.Range(.14f, .2f), .16f, Vector2.one * .5f, new Vector2(Random.Range(0, 2) * .5f, Random.Range(0, 2) * .5f), null, Random.Range(0, 360f));
         }
     }
-    // ------------------------------------------------------------------ tyre marks (one ring-buffer mesh)
-    const int SK = 1500; static readonly Vector3[] skV = new Vector3[SK * 4]; static readonly Color32[] skC = new Color32[SK * 4]; static readonly Dictionary<int, (Vector3 l, Vector3 r, float a)> skLast = new Dictionary<int, (Vector3, Vector3, float)>();
-    static int skNext; static bool skDirty; static float skT; static Mesh skMesh;
-    public static void Skid(int key, Vector3 p, Vector3 right, float w, float a)
+    // ------------------------------------------------------------------ tyre marks: ten ring-buffer meshes of 1500 quads each, so a
+    // night of driving is still on the road the next day (the oldest go only after 15 000 newer ones). Only the mesh being written is rebuilt.
+    const int SK = 1500, NCH = 10; static readonly Vector3[][] skV = new Vector3[NCH][]; static readonly Color32[][] skC = new Color32[NCH][]; static readonly bool[] skDirt = new bool[NCH]; static readonly Mesh[] skMesh = new Mesh[NCH];
+    static readonly Dictionary<int, (Vector3 l, Vector3 r, float a)> skLast = new Dictionary<int, (Vector3, Vector3, float)>();
+    static int skNext; static bool skDirty; static float skT; static Material skMat; public static int SkidQuads => skNext;
+    public static void Skid(int key, Vector3 p, Vector3 right, float w, float a) => Skid(key, p, right, w, a, new Color32(9, 9, 10, 150));
+    public static void Skid(int key, Vector3 p, Vector3 right, float w, float a, Color32 col)
     {
         Vector3 l = p - right * w * .5f, r = p + right * w * .5f;
         if (skLast.TryGetValue(key, out var q))
         {
             float d = (q.l - l).sqrMagnitude; if (d < .05f) return;
-            if (d < 9) { int i = (skNext++ % SK) * 4; skV[i] = q.l; skV[i + 1] = l; skV[i + 2] = r; skV[i + 3] = q.r; var c0 = new Color32(9, 9, 10, (byte)(150 * q.a)); var c1 = new Color32(9, 9, 10, (byte)(150 * a)); skC[i] = skC[i + 3] = c0; skC[i + 1] = skC[i + 2] = c1; skDirty = true; }
+            if (d < 9)
+            {
+                int ch = (skNext / SK) % NCH, i = (skNext % SK) * 4; skNext++; if (skV[ch] == null) { skV[ch] = new Vector3[SK * 4]; skC[ch] = new Color32[SK * 4]; }
+                var V = skV[ch]; var C = skC[ch]; V[i] = q.l; V[i + 1] = l; V[i + 2] = r; V[i + 3] = q.r; var c0 = col; c0.a = (byte)(col.a * q.a); var c1 = col; c1.a = (byte)(col.a * a); C[i] = C[i + 3] = c0; C[i + 1] = C[i + 2] = c1; skDirt[ch] = skDirty = true;
+            }
         }
         skLast[key] = (l, r, a);
     }
@@ -158,12 +165,17 @@ public static class Fx
     static void TickSkids(float dt)
     {
         skT -= dt; if (!skDirty || skT > 0) return; skT = .06f; skDirty = false;
-        if (!skMesh)
+        for (int ch = 0; ch < NCH; ch++)
         {
-            skMesh = new Mesh { name = "tyre marks", indexFormat = IndexFormat.UInt32 }; skMesh.MarkDynamic(); var t = new int[SK * 6]; for (int i = 0; i < SK; i++) { int v = i * 4, k = i * 6; t[k] = v; t[k + 1] = v + 1; t[k + 2] = v + 2; t[k + 3] = v; t[k + 4] = v + 2; t[k + 5] = v + 3; }
-            skMesh.vertices = skV; skMesh.colors32 = skC; skMesh.triangles = t; skMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 40000); var go = new GameObject("Tyre marks") { layer = Game.LFx }; go.AddComponent<MeshFilter>().sharedMesh = skMesh; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = new Material(G.tPartAlpha); mr.sharedMaterial.DisableKeyword("_SOFTPARTICLES_ON"); mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            if (!skDirt[ch] || skV[ch] == null) continue; skDirt[ch] = false;
+            if (!skMesh[ch])
+            {
+                if (!skMat) { skMat = new Material(G.tPartAlpha); skMat.DisableKeyword("_SOFTPARTICLES_ON"); }
+                var m = new Mesh { name = "tyre marks " + ch, indexFormat = IndexFormat.UInt32 }; m.MarkDynamic(); var t = new int[SK * 6]; for (int i = 0; i < SK; i++) { int v = i * 4, k = i * 6; t[k] = v; t[k + 1] = v + 1; t[k + 2] = v + 2; t[k + 3] = v; t[k + 4] = v + 2; t[k + 5] = v + 3; }
+                m.vertices = skV[ch]; m.colors32 = skC[ch]; m.triangles = t; skMesh[ch] = m; var go = new GameObject("Tyre marks " + ch) { layer = Game.LFx }; Object.DontDestroyOnLoad(go); go.AddComponent<MeshFilter>().sharedMesh = m; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = skMat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            }
+            var mesh = skMesh[ch]; mesh.vertices = skV[ch]; mesh.colors32 = skC[ch]; mesh.RecalculateBounds(); var b = mesh.bounds; b.Expand(1); mesh.bounds = b;
         }
-        skMesh.vertices = skV; skMesh.colors32 = skC; skMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 40000);
     }
     public static void Scrape(Vector3 p, Vector3 n, float imp)
     {
@@ -173,6 +185,7 @@ public static class Fx
     }
     public static void Glass(Bounds b, Vector3 dir, Vector3 vel)
     {
+        Feet.GlassAt(b.center, Mathf.Clamp(b.extents.magnitude * .9f + .5f, .6f, 2.2f));
         int n = Mathf.Clamp((int)(b.size.magnitude * 34), 16, 70);
         for (int i = 0; i < n; i++) { var p = b.center + Vector3.Scale(Random.insideUnitSphere, b.extents); Emit(chips, p, vel * .8f + dir * Random.Range(.2f, 2.4f) + Rnd(1.6f) + Vector3.up * Random.Range(0, 1.2f), Random.Range(.012f, .05f), Random.Range(.8f, 1.7f), new Color(.62f, .74f, .74f, .85f)); }
         for (int i = 0; i < 8; i++) Emit(flash, b.center + Vector3.Scale(Random.insideUnitSphere, b.extents), vel * .8f + Rnd(1), Random.Range(.03f, .08f), .25f, new Color(.8f, .9f, 1, .7f));

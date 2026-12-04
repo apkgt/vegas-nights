@@ -119,7 +119,7 @@ public static class Chatter
         if (pl.InCar)
         {
             var c = pl.car; float v = c.rb.linearVelocity.magnitude; if (v > 22) { if (p = Some(0, 11)) You(p, "you.fast", 5, .7f); return; } if (v > 9 || !(p = Some(1, 13))) return;
-            if (c.tracked) You(p, "you.tank", 20); else if (c.rare) You(p, "you.roadster", 12, .6f); else if (c.burning || c.health < 40) You(p, "you.wreck", 18, .6f); else if (k != null && k.hKey.isPressed && v < 4) You(p, "you.horn", 9, .5f); else if (c.type == CarType.Sport) You(p, "you.car", 30, .25f); return;
+            if (c.tracked) You(p, "you.tank", 20); else if (c.rare && !c.fly) You(p, "you.roadster", 12, .6f); else if (c.burning || c.health < 40) You(p, "you.wreck", 18, .6f); else if (k != null && k.hKey.isPressed && v < 4) You(p, "you.horn", 9, .5f); else if (c.type == CarType.Sport) You(p, "you.car", 30, .25f); return;
         }
         if (Npcs.Bloody && (p = Some(1, 8)) && You(p, "you.bloody", 14, .4f) || Npcs.Drawn && !pl.Aiming && (p = Some(5.5f, 12)) && You(p, "you.gun", 10, .4f) || pl.Swimming && (p = Some(0, 18)) && You(p, "you.swim", 15, .5f)) return;
         if (jumps >= 3 && (p = Some(0, 9)) && You(p, "you.jump", 9)) { jumps = 0; return; } if (crouchT > 1.4f && (p = Some(0, 7)) && You(p, "you.crouch", 11, .6f) || pl.Speed > 4.6f && (p = Some(0, 2.7f)) && You(p, "you.run", 8, .5f)) return;

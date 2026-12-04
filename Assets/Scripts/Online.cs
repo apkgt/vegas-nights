@@ -136,6 +136,8 @@ public static class Online
         List<NetCar> alone = null; foreach (var k in cars.Values) if (k && k.Mine && k.traffic && k.car && k.car.ai && !k.car.playerDriven && !Others(k.car.transform.position, UNSHARE)) (alone ?? (alone = new List<NetCar>())).Add(k); if (alone != null) foreach (var k in alone) Unshare(k);
     }
     static float Flat(Vector3 v) { v.y = 0; return v.magnitude; }
+    // where the other players are (for the island's ground around them)
+    public static IEnumerable<Vector3> OthersAt() { for (int i = 0; i < Wire.MAX; i++) if (i != Me && spots[i].HasValue) yield return spots[i].Value; }
     static bool Others(Vector3 p, float d) { for (int i = 0; i < Wire.MAX; i++) if (i != Me && spots[i].HasValue && Flat(spots[i].Value - p) < d) return true; return false; }
     static bool Seen(Car c) { foreach (var r in c.GetComponentsInChildren<Renderer>()) if (r.isVisible) return true; return false; }
     public static bool OwnTraffic(Car c) => c && c.ambient && !c.net && c.ai && c.ai.mode == CarAI.Mode.Traffic && !c.ai.parked && !c.playerDriven && !c.owned && !c.rare && !c.display && !c.dead && !c.Military && c != G.HeroCar && c != Underworld.rival && !Crime.Uses(c);

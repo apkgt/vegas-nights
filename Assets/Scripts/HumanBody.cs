@@ -108,6 +108,7 @@ public static class PeopleLook
     }
 
     // Crowds share a handful of ready-made looks per model (one material and texture each).
+    public static readonly HashSet<Material> PooledSet = new HashSet<Material>();
     public static Material Pooled(int v, int unit, out Outfit outfit)
     {
         bool cop = unit > 0; int key = v * 4 + unit;
@@ -117,7 +118,7 @@ public static class PeopleLook
         {
             var o = unit == 3 ? Outfit.Soldier() : unit == 2 ? Outfit.Swat() : cop ? Outfit.Cop() : Outfit.Random();
             var e = new Entry { outfit = o, mat = MakeMaterial(v, Compose(v, o, Gfx.Q >= 2 ? 1024 : 512)) };
-            list.Add(e); outfit = o; return e.mat;
+            list.Add(e); PooledSet.Add(e.mat); outfit = o; return e.mat;
         }
         var pick = list[Random.Range(0, list.Count)]; outfit = pick.outfit; return pick.mat;
     }
@@ -129,6 +130,17 @@ public static class PeopleLook
         if (!d) { alienMat = MakeMaterial(0, Compose(0, new Outfit { skin = Outfit.Hex("4c6a5c"), shirt = Outfit.Hex("15191b"), pants = Outfit.Hex("121517"), shoes = Outfit.Hex("0c0d0e"), sole = Outfit.Hex("0c0d0e"), hair = Outfit.Hex("2c3a34"), lips = Outfit.Hex("3a4f45"), iris = Outfit.Hex("0c120f") }, 512)); return alienMat; }
         var m = new Material(Game.I.tPerson) { name = "alien" }; var k = Resources.Load<Texture2D>("People/human_alien_m"); m.SetTexture("_BaseMap", d); m.SetColor("_BaseColor", Color.white); m.SetTexture("_BumpMap", Resources.Load<Texture2D>("People/human_alien_n")); m.SetFloat("_BumpScale", 1); m.SetTexture("_OcclusionMap", Texture2D.whiteTexture); m.SetFloat("_OcclusionStrength", .8f); m.SetFloat("_Smoothness", 1); m.SetFloat("_Metallic", 0); m.SetTexture("_M1", k); m.SetTexture("_M3", Texture2D.blackTexture); m.SetVector("_SpecColor", new Vector4(1.15f, 0, 0, 1)); m.SetColor("_EmissionColor", Aliens.GLOW * 2.6f);
         return alienMat = m;
+    }
+    // a one-off model: its own colour, normal and mask maps (red = cloth, blue = not skin)
+    static readonly Dictionary<string, Material> customMats = new Dictionary<string, Material>(); static Texture2D clear;
+    public static Material CustomMat(string file)
+    {
+        if (customMats.TryGetValue(file, out var m) && m) return m;
+        if (!clear) { clear = new Texture2D(4, 4, TextureFormat.RGBA32, false, true) { name = "clear" }; var px = new Color[16]; for (int i = 0; i < 16; i++) px[i] = new Color(1, 1, 1, 0); clear.SetPixels(px); clear.Apply(); }
+        m = new Material(Game.I.tPerson) { name = file }; m.SetTexture("_BaseMap", Resources.Load<Texture2D>("People/" + file + "_d")); m.SetColor("_BaseColor", Color.white);
+        m.SetTexture("_BumpMap", Resources.Load<Texture2D>("People/" + file + "_n")); m.SetFloat("_BumpScale", 1f); m.SetTexture("_OcclusionMap", clear); m.SetFloat("_OcclusionStrength", 0f);
+        m.SetFloat("_Smoothness", 1f); m.SetFloat("_Metallic", 0f); m.SetTexture("_M1", Resources.Load<Texture2D>("People/" + file + "_m")); m.SetTexture("_M3", clear); m.SetVector("_SpecColor", new Vector4(1f, .55f, 0, 0));
+        return customMats[file] = m;
     }
     static readonly Dictionary<int, Material> hairMats = new Dictionary<int, Material>();
     static Texture2D strands;
@@ -174,19 +186,21 @@ public class HumanBody : MonoBehaviour
 {
     public static readonly List<HumanBody> all = new List<HumanBody>();
     public Animation anim; public Material mat, hairMat; public float hipHeight = .95f; public bool female; public int variant;
-    SkinnedMeshRenderer[] smrs; readonly List<SkinnedMeshRenderer> hairR = new List<SkinnedMeshRenderer>(); readonly SkinnedMeshRenderer[] bodyR = new SkinnedMeshRenderer[3];
+    SkinnedMeshRenderer[] smrs; readonly List<SkinnedMeshRenderer> hairR = new List<SkinnedMeshRenderer>(); readonly SkinnedMeshRenderer[] bodyR = new SkinnedMeshRenderer[3]; public SkinnedMeshRenderer[] BodyRenderers => bodyR;
     RenderTexture own; string cur; bool visible = true; readonly Dictionary<string, string> map = new Dictionary<string, string>();
     static readonly string[] CLIPS = { "Idle", "Walk", "Run", "Sit", "GetUpBack", "GetUpFront", "Cower", "CrouchWalk", "CrouchIdle", "PunchR", "PunchL" };
-    float walkV = 1.35f, runV = 4.2f, crouchV = .9f; public bool crouch, alien;
+    float walkV = 1.35f, runV = 4.2f, crouchV = .9f; public bool crouch, alien; [System.NonSerialized] public string custom, customSkin; [System.NonSerialized] public bool customShades; static readonly Dictionary<string, MotionSkel> customSkels = new Dictionary<string, MotionSkel>();      // custom: a one-off model of its own (Resources/People/<custom>)
     // ------------------------------------------------------------------ moving
-    public Mover mover; public MotionStyle style; MotionSkel sk; readonly Transform[] bones = new Transform[MotionLib.B]; static readonly MotionSkel[] skels = new MotionSkel[5]; Transform model, lastPar; Car car; float wait; bool ticked; int lod, turn; [System.NonSerialized] public bool layered, close, turning; [System.NonSerialized] public int mood, boarding;      // layered: somebody adds arms or aiming on top every frame; close: always full quality; mood: 0 calm, 1 lively, 2 angry, 3 sad; boarding: 1 walks to a car door, 2 is being moved in or out
+    public Mover mover; public MotionStyle style; MotionSkel sk; readonly Transform[] bones = new Transform[MotionLib.B]; static readonly MotionSkel[] skels = new MotionSkel[6]; Transform model, lastPar; Car car; float wait; bool ticked; int lod, turn; [System.NonSerialized] public bool layered, close, turning; [System.NonSerialized] public int mood, boarding;      // layered: somebody adds arms or aiming on top every frame; close: always full quality; mood: 0 calm, 1 lively, 2 angry, 3 sad; boarding: 1 walks to a car door, 2 is being moved in or out
     public bool Sitting => cur == "Sit"; public int Lod => lod; public Car InCar => car; Transform hips0; public Transform Bone0 => hips0 ? hips0 : hips0 = Find(transform, "hips");
     static bool Ground(Vector3 p, float up, float down, out Vector3 at, out Vector3 n) { if (Physics.Raycast(p + Vector3.up * up, Vector3.down, out var h, up + down, Game.GroundMask, QueryTriggerInteraction.Ignore)) { at = h.point; n = h.normal; return true; } at = p; n = Vector3.up; return false; }
     static bool Things(Vector3 p, float up, float down, out Vector3 at, out Vector3 n) { if (Physics.Raycast(p + Vector3.up * up, Vector3.down, out var h, up + down, 1 << Game.LCar | 1 << Game.LProp, QueryTriggerInteraction.Ignore)) { at = h.point; n = h.normal; return true; } at = p; n = Vector3.up; return false; }
     void Motion()
     {
         var lib = MotionLib.Of(alien ? 0 : variant); SkinnedMeshRenderer r0 = null; foreach (var r in bodyR) if (r) { r0 = r; break; } if (lib == null || !anim || !r0 || !r0.sharedMesh) return; model = anim.transform; for (int i = 0; i < MotionLib.B; i++) if (!(bones[i] = Find(model, MotionLib.BONES[i]))) return;
-        int k = alien ? 4 : variant; if (skels[k] == null) { var q = MotionSkel.Of(model, r0, bones, lib); bool turned = Quaternion.Angle(model.localRotation * q.toModel, Quaternion.identity) < 1; skels[k] = q; if (!q.ok || !turned) { q.ok = false; Debug.LogWarning($"[MOTION] the skeleton of {name} does not match the clips ({q.fit * 100:0.0} cm, {(turned ? "" : "turned")}): old animations"); } }
+        if (custom != null) { customSkels.TryGetValue(custom, out var cs0); skels[5] = cs0; }      // one skeleton per model file: a fitted rig is not the stock one
+        int k = custom != null ? 5 : alien ? 4 : variant; if (skels[k] == null) { var q = MotionSkel.Of(model, r0, bones, lib); bool turned = Quaternion.Angle(model.localRotation * q.toModel, Quaternion.identity) < 1; skels[k] = q; if (!q.ok || !turned) { q.ok = false; Debug.LogWarning($"[MOTION] the skeleton of {name} does not match the clips ({q.fit * 100:0.0} cm, {(turned ? "" : "turned")}): old animations"); } }
+        if (custom != null) customSkels[custom] = skels[5];
         if (!skels[k].ok) return; sk = skels[k]; anim.playAutomatically = false; anim.Stop(); anim.clip = null; style = style ?? MotionStyle.Draw(female); mover = new Mover(lib, sk, style) { scl = model.localScale }; if (Mover.ground == null) { Mover.ground = Ground; Mover.things = Things; }
     }
     public float MotionScale => sk != null ? sk.ratio * model.localScale.y : 1;
@@ -239,6 +253,14 @@ public class HumanBody : MonoBehaviour
         var h = go.AddComponent<HumanBody>(); h.variant = 0; h.alien = true; h.Init(Outfit.Soldier()); return h;
     }
 
+    // somebody with a model of their own (same skeleton and clips as everybody else)
+    public static HumanBody CreateCustom(string file, Vector3 pos, float yaw, string skin = null, bool shades = false)
+    {
+        var prefab = Resources.Load<GameObject>("People/" + file); if (!prefab) { Debug.LogWarning("[PEOPLE] no model People/" + file); return null; }
+        var model = Instantiate(prefab); var go = new GameObject(file); model.transform.SetParent(go.transform, false); model.transform.localPosition = Vector3.zero; model.transform.localRotation = Quaternion.Euler(0, 180, 0);
+        go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0)); if (!model.GetComponentInChildren<Animation>()) model.AddComponent<Animation>();
+        var h = go.AddComponent<HumanBody>(); h.variant = 0; h.custom = file; h.customSkin = skin; h.customShades = shades; h.Init(Outfit.Random()); return h;
+    }
     public static HumanBody Create(bool female, Outfit o, Vector3 pos, float yaw)
     {
         int v = o.style >= 0 && PeopleLook.Female(o.style) == female ? o.style : (female ? 2 : 0) + (Random.value < .5f ? 1 : 0);
@@ -262,12 +284,12 @@ public class HumanBody : MonoBehaviour
         smrs = GetComponentsInChildren<SkinnedMeshRenderer>();
         Outfit look = o;
         PeopleLook.Gait(variant, out walkV, out runV); crouchV = PeopleLook.G(variant).crouch;
-        if (alien) mat = PeopleLook.AlienMat(); else if (o.pooled) mat = PeopleLook.Pooled(variant, o.unit, out look);
+        if (custom != null) mat = PeopleLook.CustomMat(customSkin ?? custom); else if (alien) mat = PeopleLook.AlienMat(); else if (o.pooled) mat = PeopleLook.Pooled(variant, o.unit, out look);
         else { own = PeopleLook.Compose(variant, o, Gfx.Q >= 2 ? 4096 : 2048); mat = PeopleLook.MakeMaterial(variant, own); }
         hairMat = PeopleLook.HairMat(look.hair);
         var body = new SkinnedMeshRenderer[3]; var hair = new SkinnedMeshRenderer[3]; var acc = new List<Renderer>();
-        bool glasses = false;      // the old sunglasses are too crude for the new faces
-        bool helmet = o.unit >= 2, vest = o.unit >= 2 || (o.unit == 1 && Random.value < .7f);
+        bool glasses = custom != null && customShades;      // the old sunglasses are too crude for the new faces; a custom model brings its own
+        bool helmet = custom == null && o.unit >= 2, vest = o.unit >= 2 || (o.unit == 1 && Random.value < .7f);
         bool cap = o.pooled && !female && !helmet && Random.value < (o.cop ? .6f : .22f);      // short-haired models only: long hair would be cut off under it
         bool pack = o.pooled && !o.cop && Random.value < .14f;
         if (cap || helmet || variant == 1) noCards = true;      // the crew cut reads better as a shell than as tiny strand cards
@@ -317,6 +339,31 @@ public class HumanBody : MonoBehaviour
         return null;
     }
 
+
+    // somebody else's skin on this skeleton (the bones are found by name): the monkey suit. Wear(null) puts the old one back.
+    Mesh[] wornMesh; Transform[][] wornBones; Transform[] wornRoot; Material wornMat; public string Worn { get; private set; }
+    public bool Wear(string file, string skin = null)
+    {
+        if (file == Worn) return true;
+        if (file == null)
+        {
+            if (wornMesh == null) return true; for (int i = 0; i < 3; i++) { var r = bodyR[i]; if (!r) continue; r.sharedMesh = wornMesh[i]; r.bones = wornBones[i]; r.rootBone = wornRoot[i]; r.sharedMaterial = wornMat; }
+            mat = wornMat; Worn = null; noCards = wornCards; ApplyGfx(); foreach (var r in smrs) if (r && r.name.StartsWith("Acc_") && wornAcc.Contains(r)) r.enabled = true; wornAcc.Clear(); return true;
+        }
+        var prefab = Resources.Load<GameObject>("People/" + file); if (!prefab) return false; var src = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        if (wornMesh == null) { wornMesh = new Mesh[3]; wornBones = new Transform[3][]; wornRoot = new Transform[3]; for (int i = 0; i < 3; i++) if (bodyR[i]) { wornMesh[i] = bodyR[i].sharedMesh; wornBones[i] = bodyR[i].bones; wornRoot[i] = bodyR[i].rootBone; } wornMat = mat; wornCards = noCards; }
+        var m = PeopleLook.CustomMat(skin ?? file); var root = anim ? anim.transform : transform;
+        for (int i = 0; i < 3; i++)
+        {
+            var r = bodyR[i]; if (!r) continue; SkinnedMeshRenderer f = null;
+            foreach (var x in src) { if (x.name.StartsWith("Acc_")) continue; int l = x.name.EndsWith("_L2") ? 2 : x.name.EndsWith("_L1") ? 1 : 0; if (l == i) { f = x; break; } }
+            if (!f) continue; var bs = new Transform[f.bones.Length]; for (int b = 0; b < bs.Length; b++) { bs[b] = f.bones[b] ? Find(root, f.bones[b].name) : null; if (!bs[b]) bs[b] = r.rootBone; }
+            r.sharedMesh = f.sharedMesh; r.bones = bs; if (f.rootBone) r.rootBone = Find(root, f.rootBone.name) ?? r.rootBone; r.sharedMaterial = m;
+        }
+        mat = m; Worn = file; noCards = true; ApplyGfx(); foreach (var r in smrs) if (r && r.name.StartsWith("Acc_") && r.enabled) { r.enabled = false; wornAcc.Add(r); }
+        return true;
+    }
+    bool wornCards; readonly List<Renderer> wornAcc = new List<Renderer>();
     bool noCards; public void NoHair() { noCards = true; ApplyGfx(); }
     public void ApplyGfx() { foreach (var r in hairR) if (r) r.enabled = Gfx.HairCards && visible && !noCards; }
     public static void ApplyGfxAll() { foreach (var h in all) if (h) h.ApplyGfx(); }

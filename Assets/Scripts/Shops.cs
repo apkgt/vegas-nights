@@ -46,6 +46,7 @@ public static class Shops
                 Add("Bottled Water", 3, "Ice cold. Restores 10 health.", () => Heal(10));
                 Add("Hot Dog", 6, "Gas-station classic. Restores 25 health.", () => Heal(25));
                 Add("Breakfast Burrito", 9, "Restores 40 health.", () => Heal(40));
+                Add("Glass Bottle Soda", 4, "Cold and fizzy, in real glass. Hold C to drink; toss it when it is empty.", () => Drinks.GivePlayer());
                 Add("Energy Drink", 5, "Restores 10 health and boosts sprint speed for a minute.", () => { G.player.sprintBoost = 60; Heal(10); return "Sprint boosted for 60 s"; });
                 Add("First Aid Kit", 60, "Restores you to full health.", () => { G.health = 100; return "Fully healed"; });
                 Add("Scratch Ticket", 10, "Win up to $1,000.", () =>

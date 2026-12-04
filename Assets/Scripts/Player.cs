@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 // On-foot third-person controller, weapons, and getting in and out of vehicles (including carjacking and bailing out). Speeds up and stops
 // with weight, jumps from bent knees, lands in a dip, climbs over low walls; the body itself is moved by HumanBody and Mover.
-public class Player : MonoBehaviour
+public partial class Player : MonoBehaviour
 {
     public HumanBody body; public CharacterController cc; public Car car; public Outfit outfit; public Armed armed;
     public bool Passenger { get; private set; } public bool Driving => car != null && !Passenger; public bool InCar => car != null; public bool Grounded => grounded; public bool IsDown => rag != null; public float sprintBoost; public float Speed { get; private set; }
@@ -79,7 +79,7 @@ public class Player : MonoBehaviour
         crouching = body.crouch = false; combo = comboT > 0 ? (combo + 1) % 4 : 0; int c = combo; punchT = BLOW_TIME[c]; comboT = punchT + .55f; if (body.Has(BLOW[c]) && body.mover != null) { body.Guard(1.5f); body.Act(BLOW[c], BLOW_RATE[c], .06f, c == 3 ? .16f : .10f, false, BLOW_START[c]); } else if (body.Has("PunchR") && Speed < 1.2f) body.PlayOnce(c % 2 == 1 ? "PunchR" : "PunchL", .09f); else armed.Punch(); Ped best = null; float bd = 2.3f; var o = transform.position; var f = new Vector3(Mathf.Sin(Game.I.rig.yaw * Mathf.Deg2Rad), 0, Mathf.Cos(Game.I.rig.yaw * Mathf.Deg2Rad));
         foreach (var p in Ped.all) { if (!p || p.Dead || p.st == Ped.State.Knocked) continue; var v = p.transform.position - o; v.y = 0; float d = v.magnitude; if (d < bd && (d < .6f || Vector3.Dot(v / Mathf.Max(d, .01f), transform.forward) > .45f || Vector3.Dot(v / Mathf.Max(d, .01f), f) > .6f)) { bd = d; best = p; } }
         punchAt = best; lungeD = best ? Flat(best.transform.position - o).normalized : transform.forward; float gap = best ? Mathf.Clamp(bd - (c == 3 ? 1.05f : .85f), 0, .75f) : .12f; lungeT = BLOW_HIT[c]; lungeV = gap / lungeT;
-        Online.Blow(BLOW[c], BLOW_HIT[c], BLOW_DMG[c]); if (best) StartCoroutine(Land(best, BLOW_HIT[c], BLOW_DMG[c])); System.Collections.IEnumerator Land(Ped p, float wait, float k) { yield return new WaitForSeconds(wait); if (!p || p.Dead || IsDown) yield break; var v = Flat(p.transform.position - transform.position); if (v.magnitude > 1.8f) yield break; var pd = v.sqrMagnitude > .01f ? v.normalized : transform.forward; if (!Frozen.Strike(p, 30 * k, p.Center, pd * 3, true)) { p.Punched(Combat.Def(Gun.Fists).dmg * k * Armor.Punch, pd, true); if (Armor.Exo && p && !p.Dead && p.st != Ped.State.Knocked) p.Knock(pd * 7 + Vector3.up * 2.4f, Vector3.zero); } Game.I.rig.Kick(.25f * k); }
+        Online.Blow(BLOW[c], BLOW_HIT[c], BLOW_DMG[c]); if (best) StartCoroutine(Land(best, BLOW_HIT[c], BLOW_DMG[c])); else StartCoroutine(CarBlow(BLOW_HIT[c], BLOW_DMG[c], c == 3)); System.Collections.IEnumerator Land(Ped p, float wait, float k) { yield return new WaitForSeconds(wait); if (!p || p.Dead || IsDown) yield break; var v = Flat(p.transform.position - transform.position); if (v.magnitude > 1.8f) yield break; var pd = v.sqrMagnitude > .01f ? v.normalized : transform.forward; if (!Frozen.Strike(p, 30 * k, p.Center, pd * 3, true)) { p.Punched(Combat.Def(Gun.Fists).dmg * k * Armor.Punch, pd, true); if (Armor.Exo && p && !p.Dead && p.st != Ped.State.Knocked) p.Knock(pd * 7 + Vector3.up * 2.4f, Vector3.zero); } Game.I.rig.Kick(.25f * k); }
     }
     Ped punchAt; static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
     Gun throwGun = Gun.Grenade; public void Toss(Gun g) { int gi = (int)g; if (ammo[gi] <= 0 || throwT > 0 || InCar) return; throwGun = g; ammo[gi]--; throwT = .16f; armed.Toss(); var o = transform.position + Vector3.up * 1.55f; var to = AimPoint - o; float dist = Mathf.Clamp(to.magnitude, 4, 34), v = Mathf.Sqrt(dist * 9.81f / Mathf.Sin(2 * 38 * Mathf.Deg2Rad)); to.y = 0; var f = to.normalized; throwV = f * v * Mathf.Cos(38 * Mathf.Deg2Rad) + Vector3.up * (v * Mathf.Sin(38 * Mathf.Deg2Rad) + Mathf.Clamp(AimPoint.y - o.y, -3, 4)); if (ammo[gi] <= 0 && gun == g && g != Gun.Sticky) Select(has[1] ? Gun.Pistol : Gun.Fists); }
@@ -124,7 +124,8 @@ public class Player : MonoBehaviour
         car.handbrake = Held(Key.Space); car.brakeHold = false;
         if (Down(Key.R)) { if (Vector3.Dot(car.transform.up, Vector3.up) < .5f) car.Unflip(); else StartReload(); }
         if (Down(Key.H)) Game.I.Horn(car); if (car.thr) { car.thr.boost = Held(Key.LeftShift) || Held(Key.RightShift); car.thr.lift = Held(Key.Q); }
-        if (Down(Key.F)) { if (Mathf.Abs(car.Speed) < 7) ExitCar(); else Bail(); }
+        if (car.fly) { car.fly.up = Held(Key.Space) || Held(Key.E); car.fly.down = Held(Key.LeftCtrl) || Held(Key.RightCtrl) || Held(Key.Q); car.fly.boost = Held(Key.LeftShift) || Held(Key.RightShift); }
+        if (Down(Key.F)) { if (car.fly && !car.fly.MayLeave()) { } else if (Mathf.Abs(car.Speed) < 7 && !(car.fly && car.fly.Airborne && car.fly.Altitude > 4)) ExitCar(); else Bail(); }
     }
     // sit in somebody else's car (taxi, friend): front right seat, or the back
     public void RideIn(Car c, bool back = true)
@@ -226,7 +227,7 @@ public class Player : MonoBehaviour
         foreach (var c in Car.all)
         {
             if (!c || !c.box || c == car) continue;
-            Vector3 p = transform.position; if ((c.transform.position - p).sqrMagnitude > 64) continue;
+            Vector3 p = transform.position; if ((c.transform.position - p).sqrMagnitude > 64) continue; if (CarTop.Standing(c, p)) continue;
             Vector3 l = c.transform.InverseTransformPoint(p + Vector3.up * .8f) - c.box.center;
             float hx = c.box.size.x / 2 + .32f, hz = c.box.size.z / 2 + .32f, hy = c.box.size.y / 2 + .8f;
             if (Mathf.Abs(l.x) < hx && Mathf.Abs(l.z) < hz && Mathf.Abs(l.y) < hy)
@@ -306,7 +307,7 @@ public class Player : MonoBehaviour
 
     public void Teleport(Vector3 pos, float yaw)
     {
-        StopClimb(); if (rag) Revive(); if (InCar) ExitCar(true); Boarding.Stop(body); body.Moved();
+        StopClimb(); if (rag) Revive(); if (InCar) ExitCar(true); Boarding.Stop(body); body.Moved(); IslandTiles.Ready(pos, 160);
         cc.enabled = false; transform.position = pos; bodyYaw = yaw; transform.rotation = Quaternion.Euler(0, yaw, 0); vel = Vector3.zero; cc.enabled = true;
     }
 }

@@ -41,6 +41,8 @@ public class CarDamage : MonoBehaviour
         if (e > 5) { Fx.Scrape(p, dir, e * .6f); if (side == 0 && crush[0] > .28f && !leak) { leak = true; } }
         return want * Mathf.Lerp(.35f, 1, cover);
     }
+    // a fist, a boot, somebody standing or landing on it: a small local dent where it happened (k 0.3 a step .. 3 a hard landing)
+    public void Dent(Vector3 p, Vector3 dir, float k) { if (car.tracked) return; k = Mathf.Clamp(k, .1f, 3.5f); Deform(p, dir.normalized, .011f * k, .07f + .05f * k, .1f + .03f * k); }
     bool leak; float steamT; public float Crush(int side) => crush[side]; public bool Shut(Transform t) { foreach (var q in panels) if (q.t == t) return !q.open && !q.off; return true; }
     public void BulletAt(Vector3 p, Vector3 dir)
     {

@@ -10,7 +10,7 @@ using UnityEngine;
 // messages are marked bad and thrown away by whoever reads them. No Unity scene code in here, so it also runs in a plain test program.
 public static class Wire
 {
-    public const int VERSION = 3, PORT = 7777, FIND = 7778, MAX = 8, MTU = 1200, NAME = 16, CHAT = 120, SAY = 120, GUNS = Combat.COUNT, CARTYPES = 11; public const byte NOBODY = 255;
+    public const int VERSION = 4, PORT = 7777, FIND = 7778, MAX = 8, MTU = 1200, NAME = 16, CHAT = 120, SAY = 120, GUNS = Combat.COUNT, CARTYPES = 11; public const byte NOBODY = 255;
     // kinds of datagram: the handshake, the connection itself, and games looking for each other on the local network
     public const byte HELLO = 1, CHALLENGE = 2, LOGIN = 3, WELCOME = 4, REFUSE = 5, DATA = 6, BYE = 7, ADVERT = 8, ASK = 9;
     static readonly Stopwatch watch = Stopwatch.StartNew(); public static double Now => watch.Elapsed.TotalSeconds; public static uint Ms => (uint)(watch.Elapsed.TotalMilliseconds);

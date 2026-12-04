@@ -152,7 +152,7 @@ public static class Stream
 public class Shell40 : MonoBehaviour
 {
     Vector3 v; float t, puff; bool mine, fused; object who; Car own; float fuse;
-    public static void Launch(Vector3 p, Vector3 dir, bool byPlayer, object shooter, Car own) { var go = new GameObject("shell 40"); go.transform.SetPositionAndRotation(p, Quaternion.LookRotation(dir)); var mdl = Combat.Model("prop_shell", go.transform); if (mdl) mdl.transform.localScale = Vector3.one * 2.4f; var s = go.AddComponent<Shell40>(); s.v = dir * 58 + Vector3.up * 1.4f; s.mine = byPlayer; s.who = shooter; s.own = own; if (byPlayer) Online.Threw(4, p, s.v); }
+    public static void Launch(Vector3 p, Vector3 dir, bool byPlayer, object shooter, Car own, string model = "prop_shell", float scale = 2.4f, float speed = 58) { var go = new GameObject("shell 40"); go.transform.SetPositionAndRotation(p, Quaternion.LookRotation(dir)); var mdl = Combat.Model(model, go.transform); if (mdl) mdl.transform.localScale = Vector3.one * scale; var s = go.AddComponent<Shell40>(); s.v = dir * speed + Vector3.up * 1.4f; s.mine = byPlayer; s.who = shooter; s.own = own; if (byPlayer) Online.Threw(4, p, s.v); }
     void Update()
     {
         float dt = Time.deltaTime; t += dt; v += Vector3.down * 11 * dt; puff -= dt; if (puff <= 0) { puff = .03f; Fx.Smoke(transform.position, Vector3.zero, .16f, .8f, .7f); } if (fused) { fuse -= dt; if (fuse <= 0) { Go(transform.position); return; } } var step = v * dt; float len = step.magnitude; if (len < 1e-4f) return;

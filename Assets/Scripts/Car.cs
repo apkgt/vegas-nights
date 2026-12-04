@@ -12,7 +12,7 @@ public class Car : MonoBehaviour
     public static readonly List<Car> all = new List<Car>();
     public CarType type; public bool police; public Rigidbody rb; public BoxCollider box;
     public float throttle, steer; public bool handbrake, brakeHold;
-    public bool playerDriven, owned, display, siren, rare, electric, ambient; public Thrusters thr; [System.NonSerialized] public float grip = 1, offT; public bool AnyWheel => W[0].grounded || W[1].grounded || W[2].grounded || W[3].grounded; public bool Emergency => type == CarType.Ambulance || type == CarType.FireTruck; public bool Low => type == CarType.Sport || type == CarType.Roadster;
+    public bool playerDriven, owned, display, siren, rare, electric, ambient; public Thrusters thr; [System.NonSerialized] public Flight fly; [System.NonSerialized] public float grip = 1, offT; public bool AnyWheel => W[0].grounded || W[1].grounded || W[2].grounded || W[3].grounded; public bool Emergency => type == CarType.Ambulance || type == CarType.FireTruck; public bool Low => type == CarType.Sport || type == CarType.Roadster;
     public CarAI ai; public HumanBody driver; public Transform seat; public Color paint;
     // online: a car everybody can see. Remote: somebody else's computer drives it, NetCar moves it and tells the wheels how fast
     [System.NonSerialized] public NetCar net; public bool Remote => net && net.remote; public void NetDouse() { burning = false; if (fireSrc) { Destroy(fireSrc); fireSrc = null; } }
@@ -22,6 +22,9 @@ public class Car : MonoBehaviour
         for (int i = 0; i < 4; i++) { W[i].spin += speed / Mathf.Max(.2f, W[i].r) * Mathf.Rad2Deg * dt; W[i].w = speed / Mathf.Max(.2f, W[i].r); W[i].offset = 0; W[i].comp = W[i].lastComp = 0; W[i].grounded = !air; W[i].surface = 0; W[i].skid = W[i].front ? 0 : skid; if (W[i].t) W[i].contact = W[i].t.position - transform.up * W[i].r; W[i].normal = transform.up; }
     }
     public float Speed => rb ? Vector3.Dot(rb.linearVelocity, transform.forward) : 0;
+    // one wheel as the road sees it: where it touches, how fast its tread moves against the ground (spin), whether it is down
+    public bool WheelAt(int i, out Vector3 contact, out float slip) { contact = W[i].contact; slip = W[i].w * W[i].r - Speed; return W[i].grounded && W[i].t; }
+    public int WheelCount => W != null ? W.Length : 0;
     public float Kmh => Mathf.Abs(Speed) * 3.6f;
     public float rpm01; public int gear = 1; public float slip; public float health = 100;
     public float halfLength = 2.3f, halfWidth = .95f;
@@ -202,7 +205,7 @@ public class Car : MonoBehaviour
     public void SetPaint(Color c) { paint = c; if (paintMat) Mats.SetColor(paintMat, c); }
     public void SetDisplay(bool on) { display = on; rb.isKinematic = on; }
 
-    CarAudio sound; public void SetPlayerAudio(bool on) { if (on && !sound) sound = CarAudio.On(this); if (!on && sound) { sound.Off(); sound = null; } }
+    CarAudio sound; public void SetPlayerAudio(bool on) { if (fly) on = false; if (on && !sound) sound = CarAudio.On(this); if (!on && sound) { sound.Off(); sound = null; } }
     public bool OnSand => W[2].grounded && W[2].surface == 1 || W[3].grounded && W[3].surface == 1;
     public void SetSiren(bool on)
     {
@@ -230,6 +233,7 @@ public class Car : MonoBehaviour
     void Step()
     {
         if (display || rb.isKinematic || sinkT >= 0) return; if (Remote) { preVel = rb.linearVelocity; preAng = rb.angularVelocity; return; }
+        if (fly && fly.Step(Time.fixedDeltaTime)) { preVel = rb.linearVelocity; preAng = rb.angularVelocity; return; }
         if (dead) { throttle = 0; handbrake = true; }
         preVel = rb.linearVelocity; preAng = rb.angularVelocity; float dt = Time.fixedDeltaTime; Vector3 up = transform.up, fwdB = transform.forward, vel = rb.linearVelocity; float spd = Speed, aspd = Mathf.Abs(spd), vmag = vel.magnitude;
         // steering: less lock at speed, and the wheels follow the direction of travel a little when the tail steps out

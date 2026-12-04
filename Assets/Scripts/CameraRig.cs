@@ -29,7 +29,7 @@ public class CameraRig : MonoBehaviour
         recoil = Mathf.Lerp(recoil, 0, 1 - Mathf.Exp(-dt * 9)); Vector3 want; float shoulderX, shoulderY = 0;
         if (p.InCar)
         {
-            var c = p.car; float big = c.tracked ? 1.5f : c.type == CarType.Truck ? 1.35f : 1; want = c.transform.position + Vector3.up * (c.tracked ? 2.6f : c.type == CarType.Truck ? 2.3f : 1.55f);
+            var c = p.car; float big = c.fly ? c.fly.CamScale : c.tracked ? 1.5f : c.type == CarType.Truck ? 1.35f : 1; want = c.transform.position + Vector3.up * (c.fly ? c.fly.CamUp : c.tracked ? 2.6f : c.type == CarType.Truck ? 2.3f : 1.55f);
             dist = Mathf.Lerp(((far ? 10.5f : 6.8f) + Mathf.Clamp(Mathf.Abs(c.Speed) * .04f, 0, 1.8f)) * big, 4.6f * big, aimW * (c.tracked ? .3f : .6f)); shoulderX = aimW * (c.tracked ? 0 : .35f); shoulderY = aimW * .25f;
             { var acc = dt > 0 ? (c.rb.linearVelocity - lastV) / dt : Vector3.zero; lastV = c.rb.linearVelocity; acc = Vector3.ClampMagnitude(acc, 14); gLag = Vector3.Lerp(gLag, acc, 1 - Mathf.Exp(-dt * 4)); want -= Vector3.ProjectOnPlane(gLag, Vector3.up) * .022f; float sp0 = Mathf.Abs(c.Speed); if (sp0 > 22) shake = Mathf.Max(shake, (sp0 - 22) * .0007f + c.slip * .002f); }
             if (Time.time - lastMouse > 1.4f)

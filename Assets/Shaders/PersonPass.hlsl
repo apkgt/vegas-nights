@@ -1,6 +1,11 @@
 #ifndef VEGAS_PERSON_PASS
 #define VEGAS_PERSON_PASS
 TEXTURE2D(_M1); SAMPLER(sampler_M1); TEXTURE2D(_M3); SAMPLER(sampler_M3);
+// per person, from BodyLife (MaterialPropertyBlock; zero = as painted): how sweaty or wet they are, and a turn of their clothes' colours
+float _Sweat; float4 _Vary;      // _Vary: x shirt hue turn, y trousers hue turn (radians), z cloth brightness change, w skin tone change
+half3 HueTurn(half3 c, half a) { const half3 k = half3(.57735, .57735, .57735); half ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1 - ca); }
+float PHash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+float PNoise(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(PHash(i), PHash(i + float2(1, 0)), f.x), lerp(PHash(i + float2(0, 1)), PHash(i + 1), f.x), f.y); }
 
 void PersonFragment(Varyings input, out half4 outColor : SV_Target0
 #ifdef _WRITE_RENDERING_LAYERS
@@ -15,6 +20,17 @@ void PersonFragment(Varyings input, out half4 outColor : SV_Target0
     half cloth = saturate(m1.r + m1.g), skin = saturate(1 - m1.r - m1.g - m1.b - m1.a) * (1 - sclera);
     half visitor = step(.5, _SpecColor.w); if (visitor > .5) { skin = m1.b; cloth = 0; s.metallic = m1.a; s.occlusion = lerp(1, m1.r, _OcclusionStrength); s.emission = m1.g * _EmissionColor.rgb; }
     s.albedo = lerp(s.albedo, s.albedo * half3(.86, .83, .81), skin * (1 - visitor));
+    // a person of their own: the pooled clothes turned to other colours, a lighter or darker skin
+    half own = 1 - visitor; s.albedo = lerp(s.albedo, saturate(HueTurn(s.albedo, _Vary.x) * (1 + _Vary.z)), m1.r * own); s.albedo = lerp(s.albedo, saturate(HueTurn(s.albedo, _Vary.y) * (1 + _Vary.z * .6)), m1.g * own); s.albedo *= 1 + _Vary.w * skin * own;
+    // sweat (or water after a swim): skin turns glossy with beads, the shirt gets dark damp patches
+    half beads = 0;
+    if (_Sweat > .01)
+    {
+        float2 suv = input.uv; half patch = PNoise(suv * 7.0) * .65 + PNoise(suv * 19.0) * .35; half damp = saturate((patch - (1 - _Sweat * .85)) * 3.5) * cloth;
+        s.albedo *= 1 - damp * .38; s.smoothness = lerp(s.smoothness, .62, damp);
+        float2 cell = floor(suv * 260.0); half r = PHash(cell); float2 f = frac(suv * 260.0) - .5; beads = step(1 - _Sweat * .16, r) * smoothstep(.42, .1, length(f)) * skin;
+        s.smoothness = lerp(s.smoothness, max(s.smoothness, .9), skin * saturate(_Sweat * 1.4)); s.smoothness = max(s.smoothness, beads);
+    }
 #ifdef LOD_FADE_CROSSFADE
     LODFadeCrossFade(input.positionCS);
 #endif
@@ -34,6 +50,7 @@ void PersonFragment(Varyings input, out half4 outColor : SV_Target0
     half fuzz = pow(1 - nv, 3.2); color.rgb += cloth * _SpecColor.y * fuzz * (s.albedo * .7 + .035) * (inputData.bakedGI + sun.color * saturate(nl * .6 + .4) * at * .35);
     // ---- oily highlight on skin: a second, sharper lobe
     half3 H = SafeNormalize(float3(sun.direction) + float3(inputData.viewDirectionWS)); half nh = saturate(dot(inputData.normalWS, H)); color.rgb += skin * _SpecColor.x * sun.color * at * saturate(nl) * pow(nh, 70) * .10 * s.smoothness;
+    color.rgb += (skin * _Sweat * .7 + beads * 1.6) * sun.color * at * saturate(nl) * pow(nh, 140) * .5;
     color.rgb = MixFog(color.rgb, inputData.fogCoord); outColor = half4(color.rgb, 1);
 #ifdef _WRITE_RENDERING_LAYERS
     outRenderingLayers = EncodeMeshRenderingLayer();

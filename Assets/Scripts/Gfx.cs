@@ -36,7 +36,7 @@ public static class Gfx
 
     public static void Apply()
     {
-        var G = Game.I; int q = Q;
+        var G = Game.I; int q = Q; IslandTiles.Quality();
         var rp = (QualitySettings.renderPipeline ?? GraphicsSettings.currentRenderPipeline) as UniversalRenderPipelineAsset;
         if (rp)
         {

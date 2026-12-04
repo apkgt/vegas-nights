@@ -15,7 +15,7 @@ public static partial class Talk
     // ------------------------------------------------------------------ beginning and end
     public static bool Start(Ped p)
     {
-        if (Jobs.Greet(p)) return true; if (Active || !p || p.Dead || p.Down || !p.Civilian || G.player.InCar || G.player.IsDown || G.busy || p.st == Ped.State.Ride) return false;
+        if (Jobs.Greet(p)) return true; if (!Active && p && !G.player.InCar && !G.player.IsDown && !G.busy && (PartyPete.Talk(p) || Monkeys.Talk(p))) return true; if (Active || !p || p.Dead || p.Down || !p.Civilian || G.player.InCar || G.player.IsDown || G.busy || p.st == Ped.State.Ride) return false;
         if (p.st == Ped.State.Cross) { Npcs.Bark(p, "Let me get off the road first!"); return false; } if (p.st == Ped.State.Panic || p.st == Ped.State.Cower) { Npcs.Bark(p, Lines.Get("refuse")); return false; }
         var q = Npcs.Of(p); bool aim = Npcs.Drawn && G.player.Aiming; if (p.mind != null && p.mind.asleep) Life.Wake(p); if (Friends.kissing || p.mind != null && (p.mind.job == Job.Fight || p.mind.job == Job.Flee || p.mind.job == Job.Scene)) return false;
         // strangers do not stop for somebody half the police are after

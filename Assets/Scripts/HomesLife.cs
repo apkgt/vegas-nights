@@ -119,7 +119,7 @@ public static partial class Homes
     // ------------------------------------------------------------------ fridge, shower, radio
     public static void Eat(Home h) { if (h.snacks <= 0) { G.hud.Toast("THE FRIDGE IS EMPTY FOR NOW", WARM); return; } if (G.health >= 100) { G.hud.Toast("YOU ARE NOT HUNGRY", WARM); return; } h.snacks--; h.snackT = 0; G.health = Mathf.Min(100, G.health + 20); Sfx.At(Sfx.DoorClose, G.PlayerPos + Vector3.up, .35f, 1.5f, 12); G.hud.Toast("+20 HEALTH", MINT); }
     // blood comes off your skin and people stop staring
-    static FieldInfo stain; static void Wash() { if (G.player && G.player.body) foreach (var d in G.player.body.GetComponentsInChildren<DecalProjector>()) d.gameObject.SetActive(false); stain ??= typeof(Npcs).GetField("bloody", BindingFlags.NonPublic | BindingFlags.Static); try { stain?.SetValue(null, 0f); } catch (System.Exception x) { Debug.LogException(x); } }
+    static FieldInfo stain; static void Wash() { if (G.player && G.player.body) { BodyLife.Dry(G.player.body); BodyMarks.Heal(G.player.body); } if (G.player && G.player.body) foreach (var d in G.player.body.GetComponentsInChildren<DecalProjector>()) d.gameObject.SetActive(false); stain ??= typeof(Npcs).GetField("bloody", BindingFlags.NonPublic | BindingFlags.Static); try { stain?.SetValue(null, 0f); } catch (System.Exception x) { Debug.LogException(x); } }
     public static bool Showering { get; private set; } public static int Washed { get; private set; }
     static IEnumerator Shower(Home h)
     {

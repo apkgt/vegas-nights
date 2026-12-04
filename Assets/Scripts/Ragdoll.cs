@@ -22,7 +22,7 @@ public class Ragdoll : MonoBehaviour
     Part Body(string bone, float mass)
     {
         var t = HumanBody.Find(transform, bone); if (!t) return null; var rb = t.gameObject.AddComponent<Rigidbody>(); rb.mass = mass; rb.linearDamping = .08f; rb.angularDamping = 1.6f; rb.interpolation = RigidbodyInterpolation.Interpolate; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative; rb.maxDepenetrationVelocity = 3; rb.solverIterations = 22; rb.solverVelocityIterations = 6; rb.maxAngularVelocity = 18;
-        t.gameObject.layer = Game.LRag; var p = new Part { t = t, rb = rb }; parts.Add(p); return p;
+        t.gameObject.layer = Game.LRag; var p = new Part { t = t, rb = rb }; parts.Add(p); var bump = t.GetComponent<BodyBump>(); if (!bump) bump = t.gameObject.AddComponent<BodyBump>(); bump.body = h; return p;
     }
     static float Scale(Transform t) => Mathf.Max(1e-4f, (Mathf.Abs(t.lossyScale.x) + Mathf.Abs(t.lossyScale.y) + Mathf.Abs(t.lossyScale.z)) / 3f);
     GameObject Shape(Part p, Vector3 center, Quaternion rot) { var g = new GameObject("shape") { layer = Game.LRag }; g.transform.SetParent(p.t, false); g.transform.SetPositionAndRotation(center, rot); float s = Scale(p.t); g.transform.localScale = Vector3.one / s; shapes.Add(g); return g; }

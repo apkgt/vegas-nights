@@ -245,6 +245,7 @@ public partial class Hud : MonoBehaviour
         }
         bool fl = Mathf.Repeat(Time.time * 3, 1) < .5f;
         foreach (var c in G.police) if (c) Blip(c.transform.position, c.Military ? (fl ? new Color(.55f, .75f, .2f) : new Color(.9f, .85f, .4f)) : fl ? new Color(1, .2f, .25f) : new Color(.25f, .45f, 1), c.tracked ? 17 : 13, true);
+        if (Rampage.Blip(out var rp)) Blip(rp, fl ? new Color(1, .05f, .05f) : new Color(.5f, 0, 0), 21, true);
         foreach (var h in Helicopter.all) if (h && !h.dead) Blip(h.transform.position, fl ? new Color(1, 1, 1) : h.military ? new Color(.55f, .75f, .2f) : new Color(.25f, .45f, 1), 18, true); foreach (var b in Services.blips) Blip(b.pos, b.color, b.size, true); foreach (var b in MarketDrone.Waiting) Blip(b.pos, b.c, 13, true);
         if (Story.Marker.HasValue) Blip(Story.Marker.Value, new Color(1, .82f, .3f), 18, true); else if (Story.StartMarker.HasValue) Blip(Story.StartMarker.Value, fl ? new Color(1, .82f, .3f) : Color.white, 18, true);
         if (Gps.target.HasValue) Blip(Gps.target.Value, Gps.COL, 17, true); if (RareCar.found && RareCar.car && !RareCar.car.owned) Blip(RareCar.car.transform.position, new Color(1, .3f, .25f), 15, true);
